@@ -65,7 +65,7 @@ assert.equal(
   'using-tungnt-ai-skills must state domain skills run inside selected workflows',
 );
 assert.equal(
-  bootstrap.includes('do not satisfy or bypass'),
+  bootstrap.includes('Domain skills do not bypass the process workflow'),
   true,
   'using-tungnt-ai-skills must forbid domain skills from bypassing process gates',
 );
@@ -73,7 +73,7 @@ assert.equal(
 for (const required of [
   '## Ambiguous Project Triage',
   '## Domain Lens Routing',
-  'security/data loss > public API contract > UI/UX',
+  'security/data loss > public API contract',
   'REST, HTTP, endpoint',
   '`api-design`',
   'auth, authentication, authorization',

@@ -55,7 +55,7 @@ slug=$(basename "$plan" .md)
   || { echo "cannot derive a workspace name from: $plan" >&2; exit 2; }
 
 # Physical path, spelled the way pwd -P spells the plan path below: on Git
-# Bash, rev-parse prints C:/Users/... while pwd prints /c/Users/..., and the
+# Bash, rev-parse prints <drive>:/Users/... while pwd prints /c/Users/..., and the
 # repo-relative marker check needs both in the same form. Two steps, so a
 # failing sdd-repo stops the script instead of handing cd an empty path.
 # Invoke via bash rather than direct exec: some extractors (Python zipfile)
@@ -101,7 +101,7 @@ fi
 # progress.md ledgers); overwriting it would revert that on every run.
 [ -e "$base/.gitignore" ] || printf '*\n' > "$base/.gitignore"
 
-# On Windows (Git Bash, MSYS2, Cygwin) print C:/Users/... rather than
+# On Windows (Git Bash, MSYS2, Cygwin) print <drive>:/Users/... rather than
 # /c/Users/... or /tmp/...: the caller may be PowerShell or another native
 # tool, which can't resolve MSYS paths, and bash accepts this form too.
 # Only the printed path changes; the plan-path markers above keep pwd -P's
