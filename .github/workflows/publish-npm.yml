@@ -4,13 +4,16 @@ on:
   push:
     branches:
       - main
-    tags:
-      - 'v*'
   workflow_dispatch:
+
+concurrency:
+  group: publish-npm-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
   id-token: write
+  pull-requests: read
 
 jobs:
   publish:
@@ -19,21 +22,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify commit came from a merged PR
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MERGED_PR_COUNT="$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '[.[] | select(.merged_at != null)] | length')"
+          if [ "$MERGED_PR_COUNT" -eq 0 ]; then
+            echo "Direct push to main detected without a merged PR. Skipping CD publish."
+            exit 1
+          fi
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
-
-      - name: Verify tag matches package.json version
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          PKG_VERSION="$(node -p "require('./package.json').version")"
-          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
-            echo "Tag version ($TAG_VERSION) does not match package.json version ($PKG_VERSION)"
-            exit 1
-          fi
 
       - name: Check if version is already published on npm
         id: check_npm
@@ -47,13 +51,14 @@ jobs:
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Run validation & tests
+      - name: Run validation & build check
         if: steps.check_npm.outputs.published == 'false'
         run: |
           npm run test:skill-structure
           npm run test:installer
           npm run test:copilot-bootstrap
           npm run test:policy
+          npm pack --dry-run
 
       - name: Publish to npm
         if: steps.check_npm.outputs.published == 'false'
