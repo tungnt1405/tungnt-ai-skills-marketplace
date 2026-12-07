@@ -1,47 +1,74 @@
 # tungnt-ai-skills
 
-A collection of skills for Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Antigravity, and OpenCode.
-Each session automatically loads `using-tungnt-ai-skills`, then selects the appropriate
-workflow for investigation, brainstorming, planning, implementation, and review.
+A collection of workflow and engineering skills for **Claude Code**, **Codex**, **GitHub Copilot CLI**, **Gemini CLI**, **Antigravity**, and **OpenCode**.
 
-## Quick installation
+Each session automatically loads `using-tungnt-ai-skills`, then routes to the right workflow for investigation, brainstorming, planning, implementation, and review.
 
-Requirement: Node.js with `npm exec` or `npx`.
+---
+
+## Quick Start
+
+**Requirement:** Node.js `>= 18` (`npm` / `npx`).
+
+### Install
+
+```bash
+# Install for all detected/supported agents
+npx tungnt-ai-skills install
+
+# Preview changes without writing files
+npx tungnt-ai-skills install --dry-run
+
+# Install for a specific agent
+npx tungnt-ai-skills install --agent claude
+```
+
+Valid `--agent` values: `claude`, `codex`, `copilot`, `gemini`, `opencode`, `agy`, `antigravity`, `antigravity-ide`, `antigravity-all`.
+
+### Update
+
+```bash
+# Update all installations managed by the installer
+npx tungnt-ai-skills update
+
+# Update a specific agent
+npx tungnt-ai-skills update --agent claude
+```
+
+<details>
+<summary>Alternative: run directly from GitHub (bleeding edge)</summary>
 
 ```bash
 npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install
+npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update
 ```
 
-The command above installs the plugin for all supported agents. To install it for one agent only:
+</details>
+
+---
+
+## Native Plugin Mode
+
+Use `--native` to install or update through an agent's built-in plugin system (supported for `claude`, `codex`, `copilot`, and `opencode`; Gemini and Antigravity use file copies managed by the installer):
 
 ```bash
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent codex
+# Install
+npx tungnt-ai-skills install --agent claude --native
+npx tungnt-ai-skills install --agent codex --native
+npx tungnt-ai-skills install --agent copilot --native
+npx tungnt-ai-skills install --agent opencode --native
+
+# Update
+npx tungnt-ai-skills update --agent claude --native
+npx tungnt-ai-skills update --agent codex --native
+npx tungnt-ai-skills update --agent copilot --native
+npx tungnt-ai-skills update --agent opencode --native
 ```
 
-Valid agents: `claude`, `codex`, `copilot`, `gemini`, `opencode`, `agy`, `antigravity`,
-`antigravity-ide`, `antigravity-all`.
+<details>
+<summary>Direct native CLI commands (without npx)</summary>
 
-Preview the changes without writing files:
-
-```bash
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --dry-run
-```
-
-## Native install mode
-
-Add `--native` to have the installer use the agent's native install flow:
-
-```bash
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent claude --native
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent codex --native
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent copilot --native
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent opencode --native
-```
-
-`--native` applies to Claude Code, Codex, GitHub Copilot CLI, and OpenCode. Gemini and Antigravity use
-file copies managed by the installer.
-
-To install without `npx`, run the following commands directly:
+#### Install
 
 ```bash
 # Claude Code
@@ -58,31 +85,14 @@ copilot plugin marketplace add tungnt1405/tungnt-ai-skills-marketplace
 copilot plugin install tungnt-ai-skills@tungnt-ai-skills-marketplace
 ```
 
-## Update
-
-Update all installations managed by the installer:
-
-```bash
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update
-```
-
-Update one native plugin:
-
-```bash
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update --agent claude --native
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update --agent codex --native
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update --agent copilot --native
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update --agent opencode --native
-```
-
-To update natively without `npx`, run the following commands directly:
+#### Update
 
 ```bash
 # Claude Code
 claude plugin marketplace update tungnt-ai-skills-marketplace
 claude plugin update tungnt-ai-skills@tungnt-ai-skills-marketplace
 
-# Codex: refresh the marketplace, then reinstall the plugin
+# Codex (refresh marketplace, then reinstall plugin)
 codex plugin marketplace upgrade tungnt-ai-skills-marketplace
 codex plugin remove tungnt-ai-skills@tungnt-ai-skills-marketplace
 codex plugin add tungnt-ai-skills@tungnt-ai-skills-marketplace
@@ -92,9 +102,13 @@ copilot plugin marketplace update tungnt-ai-skills-marketplace
 copilot plugin update tungnt-ai-skills@tungnt-ai-skills-marketplace
 ```
 
-## Manual installation without npm/npx
+</details>
 
-Clone the repository, then copy the entire package to the agent's plugin directory:
+---
+
+## Manual Installation (without Node.js)
+
+Clone the repository and copy the package into your agent's plugin directory:
 
 | Agent | Directory |
 | --- | --- |
@@ -106,43 +120,39 @@ Clone the repository, then copy the entire package to the agent's plugin directo
 | Antigravity IDE | `~/.gemini/config/plugins/tungnt-ai-skills` |
 | OpenCode | `~/.config/opencode/tungnt-ai-skills` + `~/.config/opencode/plugins/tungnt-ai-skills.js` |
 
-For OpenCode details, see [docs/README.opencode.md](docs/README.opencode.md).
-`--native` registers the plugin through OpenCode's own global config
-(`~/.config/opencode/opencode.json`) because `opencode plugin add` accepts npm registry packages only.
+For OpenCode details, see [docs/README.opencode.md](docs/README.opencode.md). `--native` registers the plugin through OpenCode's global config (`~/.config/opencode/opencode.json`) because `opencode plugin add` accepts npm registry packages only.
 
-## Verification
+---
 
-Start a new session and request a coding task. The plugin is working correctly when the agent
-automatically loads `using-tungnt-ai-skills` before selecting the next skill.
+## Verification & Configuration
 
-For configuration details, see [docs/setting-configuration.md](docs/setting-configuration.md).
+Start a new session and request a coding task. The plugin is working when the agent automatically loads `using-tungnt-ai-skills` before selecting the next skill.
 
-## Windows support
+For policy and settings customization, see [docs/setting-configuration.md](docs/setting-configuration.md).
 
-Hooks run through Git Bash on Windows. Git for Windows also supplies the
-`bash` that Claude Code uses for its own shell tool, so most Windows setups
-already have it. Check with:
+---
+
+## Windows Support
+
+Hooks run through Git Bash on Windows. Git for Windows also provides the `bash` used by Claude Code's shell tool. Verify with:
 
 ```bash
 bash --version
 ```
 
-If that fails, install Git for Windows and restart your agent:
+If missing, install Git for Windows and restart your agent:
 
 ```bash
 winget install Git.Git
 ```
 
-`tungnt-ai-skills install` and `update` print the same guidance when no bash
-is found.
-
-Without Git Bash, hooks are skipped silently: skills and routing still work,
-but no bootstrap context is injected at session start. Start each session
-manually with:
+Without Git Bash, hooks are skipped silently: skills and routing still work, but session-start bootstrap context is not injected automatically. Start each session manually with:
 
 ```text
 /tungnt-ai-skills:using-tungnt-ai-skills
 ```
+
+---
 
 ## License
 

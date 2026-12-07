@@ -1,12 +1,51 @@
 {
     "type": "module",
-    "version": "2.1.2",
+    "version": "2.1.3",
     "name": "tungnt-ai-skills",
     "description": "tungnt-ai-skills skills and runtime bootstrap for coding agents",
+    "license": "MIT",
+    "author": {
+        "name": "Tungnt1405",
+        "email": "tungnt.autowork@gmail.com"
+    },
+    "homepage": "https://github.com/tungnt1405/tungnt-ai-skills-marketplace#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/tungnt1405/tungnt-ai-skills-marketplace.git"
+    },
+    "bugs": {
+        "url": "https://github.com/tungnt1405/tungnt-ai-skills-marketplace/issues"
+    },
+    "engines": {
+        "node": ">=18"
+    },
     "main": ".opencode/plugins/tungnt-ai-skills.js",
     "bin": {
         "tungnt-ai-skills": "./bin/tungnt-ai-skills.js"
     },
+    "files": [
+        "bin/",
+        "installer/",
+        "skills/",
+        "hooks/",
+        "assets/",
+        ".agents/",
+        ".antigravity-plugin/",
+        ".claude-plugin/",
+        ".codex-plugin/",
+        ".cursor-plugin/",
+        ".hermes-plugin/",
+        ".opencode/",
+        ".pi/",
+        "index.js",
+        "plugin.json",
+        "gemini-extension.json",
+        "setting.json",
+        "setting.template.json",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "GEMINI.md"
+    ],
     "keywords": [
         "pi-package",
         "skills",
