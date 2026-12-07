@@ -1,9 +1,8 @@
 name: Publish to npm
 
 on:
-  push:
-    branches:
-      - main
+  release:
+    types: [published]
   workflow_dispatch:
 
 concurrency:
@@ -13,23 +12,23 @@ concurrency:
 permissions:
   contents: read
   id-token: write
-  pull-requests: read
 
 jobs:
   publish:
+    if: github.event_name != 'release' || github.event.release.prerelease == false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify commit came from a merged PR
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify release tag matches package.json version
+        if: github.event_name == 'release'
         run: |
-          MERGED_PR_COUNT="$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '[.[] | select(.merged_at != null)] | length')"
-          if [ "$MERGED_PR_COUNT" -eq 0 ]; then
-            echo "Direct push to main detected without a merged PR. Skipping CD publish."
+          TAG_NAME="${{ github.event.release.tag_name }}"
+          TAG_VERSION="${TAG_NAME#v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Release tag '$TAG_NAME' ($TAG_VERSION) does not match package.json version ($PKG_VERSION)."
             exit 1
           fi
 

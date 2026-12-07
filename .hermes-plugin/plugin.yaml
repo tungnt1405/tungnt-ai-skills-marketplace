@@ -1,5 +1,5 @@
 name: tungnt-ai-skills
-version: 2.1.3
+version: 2.1.4
 description: tungnt-ai-skills skills and workflow bootstrap for Hermes Agent
 author: obra
 provides_hooks:
