@@ -1,6 +1,6 @@
 {
     "type": "module",
-    "version": "2.1.3",
+    "version": "2.1.4",
     "name": "tungnt-ai-skills",
     "description": "tungnt-ai-skills skills and runtime bootstrap for coding agents",
     "license": "MIT",
