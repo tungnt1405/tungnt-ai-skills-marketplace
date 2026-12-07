@@ -53,21 +53,22 @@ assertIncludes(bootstrap, '### Domain Skills', 'bootstrap domain taxonomy');
 assertIncludes(bootstrap, '- `api-design`', 'bootstrap api domain');
 assertIncludes(bootstrap, '- `security-and-hardening`', 'bootstrap security domain');
 assertIncludes(bootstrap, 'Domain skills add specialized judgment inside the selected workflow', 'bootstrap domain rule');
-assertIncludes(bootstrap, 'domain skills cannot replace the RED/GREEN skill-testing gate', 'bootstrap writing-skills gate');
+assertIncludes(bootstrap, 'never a substitute for the process gate', 'bootstrap process gate rule');
 assertIncludes(bootstrap, '## Ambiguous Project Triage', 'bootstrap ambiguous triage');
 assertIncludes(bootstrap, '## Domain Lens Routing', 'bootstrap domain lens routing');
-assertIncludes(bootstrap, 'security/data loss > public API contract > UI/UX', 'bootstrap risk priority');
+assertIncludes(bootstrap, 'security/data loss > public API contract', 'bootstrap risk priority');
 assertIncludes(bootstrap, '| REST, HTTP, endpoint', 'bootstrap api routing signals');
 assertIncludes(bootstrap, '| auth, authentication, authorization', 'bootstrap security routing signals');
-assertIncludes(bootstrap, '| UI, UX, dashboard', 'bootstrap ui routing signals');
 assertIncludes(bootstrap, 'Tests auth middleware are failing', 'bootstrap investigation security example');
 assertIncludes(bootstrap, 'Add REST endpoint to create invoice', 'bootstrap api example');
 assert.equal(bootstrap.includes(ownerSyncName), false, 'bootstrap must not trigger owner sync on main');
 
 const platformReferencePaths = [
-  'skills/using-tungnt-ai-skills/references/copilot-tools.md',
+  'skills/using-tungnt-ai-skills/references/antigravity-tools.md',
+  'skills/using-tungnt-ai-skills/references/claude-code-tools.md',
   'skills/using-tungnt-ai-skills/references/codex-tools.md',
   'skills/using-tungnt-ai-skills/references/gemini-tools.md',
+  'skills/using-tungnt-ai-skills/references/hermes-tools.md',
 ];
 
 for (const referencePath of platformReferencePaths) {
@@ -132,11 +133,6 @@ assertIncludes(cors, 'Do not reflect arbitrary `Origin` values', 'CORS reference
 assertIncludes(cors, 'Vary: Origin', 'CORS reference vary origin');
 assertIncludes(cors, 'Access-Control-Allow-Credentials', 'CORS reference credentials');
 
-const uiUx = read('skills/ui-ux-pro-max/SKILL.md');
-assert.equal(frontmatterName(uiUx), 'ui-ux-pro-max', 'ui-ux-pro-max frontmatter name');
-assertIncludes(uiUx, 'Use when the brainstorming skill is activated and invokes this skill', 'ui-ux-pro-max brainstorming trigger');
-assertIncludes(uiUx, 'ONLY ACTIVATE when invoked by the `brainstorming` skill', 'ui-ux-pro-max activation guard');
-
 const promptLeverage = read('skills/prompt-leverage/SKILL.md');
 assert.equal(frontmatterName(promptLeverage), 'prompt-leverage', 'prompt-leverage frontmatter name');
 assertIncludes(promptLeverage, 'Manual Activation Only', 'prompt-leverage manual guard');
@@ -193,12 +189,12 @@ assertIncludes(requestReview, 'Should-Fix', 'requesting-code-review triage');
 assertIncludes(requestReview, 'Consider', 'requesting-code-review triage');
 assertIncludes(requestReview, 'Praise', 'requesting-code-review triage');
 
-const codeQualityPrompt = read('skills/subagent-driven-development/code-quality-reviewer-prompt.md');
-assertIncludes(codeQualityPrompt, 'Run all three lenses inside this single reviewer pass', 'code quality reviewer prompt');
+const taskReviewerPrompt = read('skills/subagent-driven-development/task-reviewer-prompt.md');
+assertIncludes(taskReviewerPrompt, 'Task Reviewer Prompt Template', 'task reviewer prompt');
 
 const executingPlans = read('skills/executing-plans/SKILL.md');
 assertIncludes(executingPlans, 'docs/tungnt-ai-skills/plans/YYYY-MM-DD-<feature-name>.md', 'executing-plans status tracking');
-assertIncludes(executingPlans, 'review continuation item', 'executing-plans continuation');
+assertIncludes(executingPlans, 'Phase frontmatter is the source of truth for phase progress', 'executing-plans continuation');
 
 const sdd = read('skills/subagent-driven-development/SKILL.md');
 assertIncludes(sdd, 'status tracking', 'subagent-driven-development status tracking');

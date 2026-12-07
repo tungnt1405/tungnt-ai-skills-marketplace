@@ -6,7 +6,7 @@ description: Use this skill when the user needs to configure the security and wo
 # Configuring Settings
 
 ## Overview
-This skill helps the user configure the `setting.json` file that governs Auto-Commit, Auto-Test, blocked commands, and sensitive files. It is typically invoked during first-time installation, updates, or when explicitly requested by the user.
+This skill helps the user configure the `setting.json` file that governs Auto-Commit, Auto-Test, blocked commands, sensitive files, and third-party skills. It is typically invoked during first-time installation, updates, or when explicitly requested by the user.
 
 ## Step 1: Ask Configuration Scope
 If the user hasn't specified their preference, ask them:
@@ -28,6 +28,8 @@ The keys to configure are:
 3. **hookDebug**: `true` or `false` (Default: `false`). When enabled, Antigravity hooks append each invocation payload to a debug log (`~/.gemini/tais-hook-debug.log`, override with `TAIS_HOOK_DEBUG_LOG`). The installer flag `--debug` also sets this key to `true` in the installed `setting.json`.
 4. **dangerousCommands.blocked**: A list of blocked shell commands (Default: `["rm -rf /", "rm -rf *", "mkfs", "dd", "chmod -R 777 /", "chown -R"]`)
 5. **sensitiveFiles.blocked**: A list of blocked sensitive file patterns (Default: `["**/.env", "**/*.pem", "**/.ssh/id_*", "**/secrets.json"]`)
+6. **thirdPartySkills.allowed**: A list of third-party skill names authorized for dispatch by `third-party-skill-dispatch`, or `["*"]` to allow all installed skills (Default: `[]` — nothing is dispatched until configured)
+7. **thirdPartySkills.denied**: A list of third-party skill names refused for dispatch before any prompt is written. Deny wins over allow, including `["*"]` (Default: `[]`)
 
 ## Step 4: Write Configuration
 Create or update the target `setting.json` file using the JSON template below. Substitute the placeholders with the user's choices. If the user provided no input for a specific key, substitute the placeholder with the default values listed in Step 3.
@@ -52,6 +54,14 @@ Create or update the target `setting.json` file using the JSON template below. S
     },
     "installAndUpdate": {
       "askUser": true
+    },
+    "thirdPartySkills": {
+      "allowed": [
+        <allowedThirdPartySkills_list>
+      ],
+      "denied": [
+        <deniedThirdPartySkills_list>
+      ]
     }
   }
 }
