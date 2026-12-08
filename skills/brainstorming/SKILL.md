@@ -130,12 +130,6 @@ When the design touches specialized areas, integrate the following domain skills
 - If after 3 times it is still not resolved, mandatory stop `brainstorming` and notify: "Encountering API design issues: along with the list of issues being encountered for the user to decide the next step."
 - ABSOLUTELY must not continue if tried 3 times and still not resolved. Must stop to notify and wait for user confirmation.
 
-**Reading Figma design from screenshots:**
-- Use `skills/figma-to-code` as a tool to get EXACTLY ACCORDING TO design from Figma screenshots or Figma URL from style, font face, and only get displayed content, do not get hidden content.
-- Wait for `skills/figma-to-code` to respond, then perform the next steps according to the exact instructions from this skill.
-- If missing information or Figma content issues are detected, analyze the root cause, fix them, then call `skills/figma-to-code` again to check. Repeat up to 3 times maximum.
-- If after 3 times it is still not resolved, mandatory stop `brainstorming` and notify: "Encountering Figma slicing issues: along with the list of issues being encountered for the user to decide the next step."
-
 ## Size the Work
 
 Once you understand what they want and they've picked an approach, say how big the work is in plain words. They can override it.
