@@ -1864,6 +1864,75 @@ test('dry-run --native prints mode, config file, entry, cleanup paths without wr
   assert.equal(fs.readFileSync(configFile, 'utf8'), seeded, 'update dry-run must not write');
 });
 
+test('agy --native --dry-run prints nativeCleanupPaths without removing stale copy', () => {
+  const home = tempDir();
+  const env = fakeEnv(home);
+  const staleDir = getTargetById('agy').defaultTarget(env);
+  fs.mkdirSync(staleDir, { recursive: true });
+  fs.writeFileSync(path.join(staleDir, 'plugin.json'), JSON.stringify({ version: '2.1.4' }));
+
+  const installOut = capture();
+  const installCode = runCli(['install', '--agent', 'agy', '--native', '--dry-run'], env, installOut.io);
+  assert.equal(installCode, 0, installOut.stderr());
+  assert.ok(installOut.stdout().includes(`Cleanup: ${staleDir}`), installOut.stdout());
+  assert.equal(fs.existsSync(staleDir), true, 'install dry-run must not remove stale folder');
+
+  const updateOut = capture();
+  const updateCode = runCli(['update', '--agent', 'agy', '--native', '--dry-run'], env, updateOut.io);
+  assert.equal(updateCode, 0, updateOut.stderr());
+  assert.ok(updateOut.stdout().includes(`Cleanup: ${staleDir}`), updateOut.stdout());
+  assert.equal(fs.existsSync(staleDir), true, 'update dry-run must not remove stale folder');
+});
+
+test('update --agent agy --native removes stale copy-mode plugin folder after native update succeeds', () => {
+  const home = tempDir();
+  const bin = path.join(home, 'bin');
+  fs.mkdirSync(bin, { recursive: true });
+  makeFakeExecutable(bin, 'agy');
+  const env = { ...fakeEnv(home), PATH: bin };
+  const staleDir = getTargetById('agy').defaultTarget(env);
+  fs.mkdirSync(staleDir, { recursive: true });
+  fs.writeFileSync(path.join(staleDir, 'plugin.json'), JSON.stringify({ version: '2.1.4' }));
+
+  const out = capture();
+  const code = runCli(['update', '--agent', 'agy', '--native'], env, out.io);
+  assert.equal(code, 0, out.stderr());
+  assert.ok(out.stdout().includes(`Removed: ${staleDir}`), out.stdout());
+  assert.ok(out.stdout().includes('Status: updated'), out.stdout());
+  assert.equal(fs.existsSync(staleDir), false, 'stale copy-mode folder should be removed');
+});
+
+test('install --agent agy --native removes stale copy-mode plugin folder after native install succeeds', () => {
+  const home = tempDir();
+  const bin = path.join(home, 'bin');
+  fs.mkdirSync(bin, { recursive: true });
+  makeFakeExecutable(bin, 'agy');
+  const env = { ...fakeEnv(home), PATH: bin };
+  const staleDir = getTargetById('agy').defaultTarget(env);
+  fs.mkdirSync(staleDir, { recursive: true });
+  fs.writeFileSync(path.join(staleDir, 'plugin.json'), JSON.stringify({ version: '2.1.4' }));
+
+  const out = capture();
+  const code = runCli(['install', '--agent', 'agy', '--native'], env, out.io);
+  assert.equal(code, 0, out.stderr());
+  assert.ok(out.stdout().includes(`Removed: ${staleDir}`), out.stdout());
+  assert.ok(out.stdout().includes('Status: installed'), out.stdout());
+  assert.equal(fs.existsSync(staleDir), false, 'stale copy-mode folder should be removed');
+});
+
+test('update --agent agy --native preserves stale copy-mode plugin folder when agy command is missing', () => {
+  const home = tempDir();
+  const env = emptyPathEnv(home);
+  const staleDir = getTargetById('agy').defaultTarget(env);
+  fs.mkdirSync(staleDir, { recursive: true });
+  fs.writeFileSync(path.join(staleDir, 'plugin.json'), JSON.stringify({ version: '2.1.4' }));
+
+  const out = capture();
+  const code = runCli(['update', '--agent', 'agy', '--native'], env, out.io);
+  assert.equal(code, 1);
+  assert.equal(fs.existsSync(staleDir), true, 'stale folder must remain when native command fails');
+});
+
 async function run() {
   let failed = 0;
   for (const { name, fn } of tests) {

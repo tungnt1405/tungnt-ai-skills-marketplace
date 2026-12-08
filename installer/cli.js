@@ -176,15 +176,14 @@ function install(args, env, io) {
         io.out('Mode: native config write\n');
         io.out(`Config file: ${target.nativeConfigWrite.configFile(env)}\n`);
         io.out(`Plugin entry: ${target.nativeConfigWrite.pluginEntry}\n`);
-        for (const cleanup of target.nativeConfigWrite.cleanupPaths || []) {
-          io.out(`Cleanup: ${cleanup.path(env)}\n`);
-        }
+        printNativeCleanupPlan(target.nativeConfigWrite.cleanupPaths, env, io);
       } else if (target.nativeCommands && options.native) {
         const commands = nativeCommandsForInstall(target, options);
         io.out(options.force && target.updateCommands ? 'Mode: native update commands\n' : 'Mode: native marketplace commands\n');
         for (const command of commands) {
           io.out(`Command: ${command.join(' ')}\n`);
         }
+        printNativeCleanupPlan(target.nativeCleanupPaths, env, io);
         if (target.fallbackInstall) {
           io.out('Manual setup available when --native is omitted:\n');
           printFallbackPlan(packageRoot, target.fallbackInstall, env, io);
@@ -251,6 +250,9 @@ function install(args, env, io) {
           let unavailable;
           try {
             runNativeCommands(commandTarget, env, io);
+            if (target.nativeCleanupPaths) {
+              removeNativeCleanupPaths({ cleanupPaths: target.nativeCleanupPaths }, env, io);
+            }
             io.out(options.force && target.updateCommands ? 'Status: updated\n' : 'Status: installed\n');
             if (target.postInstallNotes) {
               io.out(`Note: ${target.postInstallNotes}\n`);
@@ -396,6 +398,7 @@ function update(args, env, io) {
           for (const command of target.updateCommands) {
             io.out(`Command: ${command.join(' ')}\n`);
           }
+          printNativeCleanupPlan(target.nativeCleanupPaths, env, io);
           io.out('Status: planned\n');
           continue;
         }
@@ -406,6 +409,9 @@ function update(args, env, io) {
         let unavailable;
         try {
           runNativeCommands({ ...target, nativeCommands: target.updateCommands }, env, io);
+          if (target.nativeCleanupPaths) {
+            removeNativeCleanupPaths({ cleanupPaths: target.nativeCleanupPaths }, env, io);
+          }
           io.out('Status: updated\n');
           continue;
         } catch (error) {
@@ -819,6 +825,12 @@ function pathExistsStrict(p) {
     return true;
   } catch {
     return false;
+  }
+}
+
+function printNativeCleanupPlan(cleanupPaths, env, io) {
+  for (const cleanup of cleanupPaths || []) {
+    io.out(`Cleanup: ${cleanup.path(env)}\n`);
   }
 }
 
