@@ -195,7 +195,7 @@ function install(args, env, io) {
           printFallbackPlan(packageRoot, target.packageFallback, env, io);
         }
         printNextSteps(target, io);
-      } else if (target.nativeCommands) {
+      } else if (target.nativeCommands && !target.nativeOptional) {
         io.out('Mode: native marketplace commands\n');
         io.out('Native commands are available only with --native\n');
         printNextSteps(target, io);
@@ -240,7 +240,7 @@ function install(args, env, io) {
         printNextSteps(target, io);
         continue;
       }
-      if (target.nativeCommands) {
+      if (target.nativeCommands && (options.native || !target.nativeOptional)) {
         if (options.native) {
           const commands = nativeCommandsForInstall(target, options);
           const commandTarget = { ...target, nativeCommands: commands };
@@ -453,7 +453,7 @@ function update(args, env, io) {
         force: true,
         native: false,
       };
-      if (target.nativeCommands && !target.fallbackInstall) {
+      if (target.nativeCommands && !target.fallbackInstall && !target.nativeOptional) {
         throw new Error(`${target.displayName} does not declare an installer refresh fallback. Use update --agent ${target.id} --native.`);
       }
       if (target.nativeConfigWrite && options.native) {
