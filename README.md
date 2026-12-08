@@ -25,22 +25,38 @@ npx tungnt-ai-skills install --agent claude
 
 Valid `--agent` values: `claude`, `codex`, `copilot`, `gemini`, `opencode`, `agy`, `antigravity`, `antigravity-ide`, `antigravity-all`.
 
+<details>
+<summary>Install latest from GitHub (before npm release)</summary>
+
+```bash
+# All supported agents
+npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install
+
+# Specific agent (add --native if supported)
+npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent <agent>
+```
+
+</details>
+
 ### Update
 
 ```bash
-# Update all installations managed by the installer
+# Update all installations managed by the installer (npm LTS)
 npx tungnt-ai-skills update
 
-# Update a specific agent
+# Update a specific agent (npm LTS)
 npx tungnt-ai-skills update --agent claude
 ```
 
 <details>
-<summary>Alternative: run directly from GitHub (bleeding edge)</summary>
+<summary>Update to latest from GitHub (before npm release)</summary>
 
 ```bash
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install
+# All supported agents
 npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update
+
+# Specific agent (add --native if supported)
+npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update --agent <agent>
 ```
 
 </details>
@@ -49,7 +65,7 @@ npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungn
 
 ## Native Plugin Mode
 
-Use `--native` to install or update through an agent's built-in plugin system (supported for `claude`, `codex`, `copilot`, and `opencode`; Gemini and Antigravity use file copies managed by the installer):
+Use `--native` to install or update through an agent's built-in plugin system (supported for `claude`, `codex`, `copilot`, `opencode`, and `agy`; Gemini CLI and Antigravity IDE (`antigravity`, `antigravity-ide`) use file copies managed by the installer):
 
 ```bash
 # Install
@@ -57,12 +73,14 @@ npx tungnt-ai-skills install --agent claude --native
 npx tungnt-ai-skills install --agent codex --native
 npx tungnt-ai-skills install --agent copilot --native
 npx tungnt-ai-skills install --agent opencode --native
+npx tungnt-ai-skills install --agent agy --native
 
 # Update
 npx tungnt-ai-skills update --agent claude --native
 npx tungnt-ai-skills update --agent codex --native
 npx tungnt-ai-skills update --agent copilot --native
 npx tungnt-ai-skills update --agent opencode --native
+npx tungnt-ai-skills update --agent agy --native
 ```
 
 <details>
@@ -83,6 +101,10 @@ codex plugin add tungnt-ai-skills@tungnt-ai-skills-marketplace
 # GitHub Copilot CLI
 copilot plugin marketplace add tungnt1405/tungnt-ai-skills-marketplace
 copilot plugin install tungnt-ai-skills@tungnt-ai-skills-marketplace
+
+# Antigravity CLI (also works directly from GitHub before an npm release)
+agy plugin install https://github.com/tungnt1405/tungnt-ai-skills-marketplace
+agy plugin enable tungnt-ai-skills
 ```
 
 #### Update
@@ -100,6 +122,10 @@ codex plugin add tungnt-ai-skills@tungnt-ai-skills-marketplace
 # GitHub Copilot CLI
 copilot plugin marketplace update tungnt-ai-skills-marketplace
 copilot plugin update tungnt-ai-skills@tungnt-ai-skills-marketplace
+
+# Antigravity CLI (re-installs latest from GitHub and ensures enabled)
+agy plugin install https://github.com/tungnt1405/tungnt-ai-skills-marketplace
+agy plugin enable tungnt-ai-skills
 ```
 
 </details>

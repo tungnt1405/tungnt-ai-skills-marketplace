@@ -325,6 +325,15 @@ export const TARGETS = [
     defaultTarget: (env = process.env) => joinHome(env, '.gemini', 'antigravity-cli', 'plugins', PLUGIN_NAME),
     expectedParent: (env = process.env) => joinHome(env, '.gemini', 'antigravity-cli', 'plugins'),
     includedEntries: ANTIGRAVITY_PLUGIN_ENTRIES,
+    nativeOptional: true,
+    nativeCommands: [
+      ['agy', 'plugin', 'install', 'https://github.com/tungnt1405/tungnt-ai-skills-marketplace'],
+      ['agy', 'plugin', 'enable', PLUGIN_NAME],
+    ],
+    updateCommands: [
+      ['agy', 'plugin', 'install', 'https://github.com/tungnt1405/tungnt-ai-skills-marketplace'],
+      ['agy', 'plugin', 'enable', PLUGIN_NAME],
+    ],
     extraCopies: [
       {
         destination: (env = process.env) => joinHome(env, '.gemini'),
