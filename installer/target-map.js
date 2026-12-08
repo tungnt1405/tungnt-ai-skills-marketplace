@@ -346,6 +346,12 @@ export const TARGETS = [
         expectedParent: (env = process.env) => joinHome(env, '.gemini', 'antigravity-cli', 'plugins'),
       },
     ],
+    nativeCleanupPaths: [
+      {
+        path: (env = process.env) => joinHome(env, '.gemini', 'antigravity-cli', 'plugins', PLUGIN_NAME),
+        expectedParent: (env = process.env) => joinHome(env, '.gemini', 'antigravity-cli', 'plugins'),
+      },
+    ],
     requiredFiles: ANTIGRAVITY_PLUGIN_REQUIRED_FILES,
     installedRequiredFiles: ANTIGRAVITY_PLUGIN_INSTALLED_REQUIRED_FILES,
     rootHookManifestFile: ANTIGRAVITY_HOOK_MANIFEST_FILE,
