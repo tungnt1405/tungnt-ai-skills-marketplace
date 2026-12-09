@@ -111,6 +111,33 @@ assertIncludes(apiDesign, 'Idempotency/repeatability requirement', 'api-design r
 assertIncludes(apiDesign, 'Additive evolution', 'api-design compatibility');
 assertIncludes(apiDesign, 'Boundary validation', 'api-design validation');
 assertIncludes(apiDesign, 'Compatibility Review', 'api-design compatibility review');
+assertIncludes(apiDesign, 'references/patterns.md', 'api-design patterns reference link');
+assert.equal(exists('skills/api-design/references/patterns.md'), true, 'api-design patterns reference must exist');
+assertIncludes(apiDesign, "Hyrum's Law", 'api-design Hyrum Law');
+assertIncludes(apiDesign, 'One-Version Rule', 'api-design one-version rule');
+assertIncludes(apiDesign, 'Idempotency-Key', 'api-design idempotency key');
+assertIncludes(apiDesign, 'unique constraint', 'api-design atomic idempotency claim');
+assertIncludes(apiDesign, 'payload hash', 'api-design payload hash guard');
+assertIncludes(apiDesign, 'retention TTL', 'api-design idempotency retention');
+assertIncludes(apiDesign, '429', 'api-design rate limiting status');
+assertIncludes(apiDesign, 'Retry-After', 'api-design retry-after header');
+assert.equal(apiDesign.includes('x-ms-error-code'), false, 'api-design must not use Azure error header');
+assert.equal(apiDesign.includes('nextLink'), false, 'api-design must not use OData nextLink');
+
+const apiDesignPatterns = read('skills/api-design/references/patterns.md');
+for (const heading of [
+  '## Idempotency Implementation',
+  '## Status Codes & Structured Errors',
+  '## Pagination: Cursor vs. Offset',
+  '## Type & Boundary Validation Patterns',
+  '## Versioning & Deprecation Headers',
+]) {
+  assertIncludes(apiDesignPatterns, heading, 'api-design patterns section');
+}
+assertIncludes(apiDesignPatterns, 'ON CONFLICT (tenant_id, operation, key)', 'api-design tenant-scoped idempotency claim');
+assert.equal(apiDesignPatterns.includes('x-ms-error-code'), false, 'api-design patterns must not use Azure error header');
+assert.equal(apiDesignPatterns.includes('nextLink'), false, 'api-design patterns must not use OData nextLink');
+assert.equal(apiDesignPatterns.includes("filter=status eq"), false, 'api-design patterns must not use OData filter syntax');
 
 const security = read('skills/security-and-hardening/SKILL.md');
 assert.equal(frontmatterName(security), 'security-and-hardening', 'security-and-hardening frontmatter name');
