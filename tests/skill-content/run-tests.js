@@ -118,14 +118,72 @@ assertIncludes(security, 'Use when the brainstorming skill is activated and invo
 assertIncludes(security, 'ONLY ACTIVATE when invoked by the `brainstorming` skill', 'security-and-hardening activation guard');
 assertIncludes(security, 'Domain Workflow Trigger', 'security-and-hardening workflow trigger');
 assertIncludes(security, 'TDD Trigger Coverage', 'security-and-hardening TDD coverage');
-assertIncludes(security, 'OWASP Top 10:2025', 'security-and-hardening OWASP 2025');
-assertIncludes(security, 'A03:2025 Software Supply Chain Failures', 'security-and-hardening supply chain');
+assertIncludes(security, '## Risk Map', 'security-and-hardening risk map');
+assertIncludes(security, '| F1 | Authorization and agency |', 'security-and-hardening family table');
+assertIncludes(security, 'references/owasp-map.md', 'security-and-hardening map reference');
+assertIncludes(security, 'run-security-checks.mjs', 'security-and-hardening grouped scanner');
+assertIncludes(security, '--groups', 'security-and-hardening group flag');
+assertIncludes(security, 'do not web search during an audit', 'security-and-hardening offline standard');
+assert.equal(security.includes('OWASP Top 10:2025'), false, 'security-and-hardening must not pin an edition');
+assert.equal(security.includes('A03:2025'), false, 'security-and-hardening must not pin an edition code');
 assertIncludes(security, 'DevSecOps Pipeline Gates', 'security-and-hardening devsecops');
-assertIncludes(security, 'scripts/security-smoke-scan.mjs', 'security-and-hardening smoke scan');
-assert.equal(exists('skills/security-and-hardening/references/owasp-2025-map.md'), true, 'security OWASP reference must exist');
-assert.equal(exists('skills/security-and-hardening/references/devsecops-gates.md'), true, 'security DevSecOps reference must exist');
-assert.equal(exists('skills/security-and-hardening/references/cors.md'), true, 'security CORS reference must exist');
-assert.equal(exists('skills/security-and-hardening/scripts/security-smoke-scan.mjs'), true, 'security smoke scan script must exist');
+
+const referenceFiles = [
+  'owasp-map.md', 'passwords.md', 'secrets-and-keys.md', 'logging-and-alerting.md',
+  'hashing.md', 'devsecops-gates.md', 'cors.md', 'threat-model.md', 'pentest-playbook.md',
+];
+for (const file of referenceFiles) {
+  assert.equal(exists(`skills/security-and-hardening/references/${file}`), true, `security reference must exist: ${file}`);
+}
+assert.equal(exists('skills/security-and-hardening/references/owasp-2025-map.md'), false, 'year-stamped map must be removed');
+
+const owaspMap = read('skills/security-and-hardening/references/owasp-map.md');
+for (const code of [...Array(10)].map((_, i) => `A${String(i + 1).padStart(2, '0')}`)) {
+  assert.match(owaspMap, new RegExp(`^\\| ${code} \\| `, 'm'), `owasp-map dictionary row ${code}`);
+}
+for (const prefix of ['LLM', 'ASI']) {
+  for (let i = 1; i <= 10; i += 1) {
+    const code = `${prefix}${String(i).padStart(2, '0')}`;
+    assert.match(owaspMap, new RegExp(`^\\| ${code} \\| `, 'm'), `owasp-map dictionary row ${code}`);
+  }
+}
+for (let i = 1; i <= 10; i += 1) {
+  assert.match(owaspMap, new RegExp(`^\\| API${i} \\| `, 'm'), `owasp-map dictionary row API${i}`);
+}
+for (const title of [
+  'A02 Security Misconfiguration',
+  'A09 Security Logging and Alerting Failures',
+  'A10 Mishandling of Exceptional Conditions',
+  'LLM01 Prompt Injection',
+  'ASI02 Tool Misuse and Exploitation',
+  'API9 Improper Inventory Management',
+]) {
+  assertIncludes(owaspMap, title, 'owasp-map full title');
+}
+assertIncludes(owaspMap, 'never a bare code', 'owasp-map bare-code rule');
+for (const line of owaspMap.split('\n').filter((row) => /^\| F\d+ \|/.test(row))) {
+  assert.equal(/\b20\d\d\b/.test(line), false, `family row must not carry a year: ${line}`);
+}
+
+assertIncludes(read('skills/security-and-hardening/references/passwords.md'), 'argon2id', 'passwords argon2id');
+assertIncludes(read('skills/security-and-hardening/references/passwords.md'), 'bcrypt.hash(password, 12)', 'passwords bcrypt cost');
+assertIncludes(read('skills/security-and-hardening/references/passwords.md'), 'randomBytes(32)', 'passwords reset token');
+assertIncludes(read('skills/security-and-hardening/references/secrets-and-keys.md'), 'NEXT_PUBLIC_', 'secrets public prefix');
+assertIncludes(read('skills/security-and-hardening/references/secrets-and-keys.md'), 'chmod 600', 'secrets key mode');
+assertIncludes(read('skills/security-and-hardening/references/hashing.md'), 'timingSafeEqual', 'hashing constant-time compare');
+assertIncludes(read('skills/security-and-hardening/references/hashing.md'), 'jwt.verify', 'hashing jwt verify');
+assertIncludes(read('skills/security-and-hardening/references/devsecops-gates.md'), 'pull_request_target', 'devsecops pipeline trigger');
+assertIncludes(read('skills/security-and-hardening/references/devsecops-gates.md'), '0.0.0.0/0', 'devsecops open cidr');
+assertIncludes(read('skills/security-and-hardening/references/threat-model.md'), 'lethal trifecta', 'threat model ai addition');
+assertIncludes(read('skills/security-and-hardening/references/pentest-playbook.md'), 'Written authorization', 'pentest authorization gate');
+assertIncludes(read('skills/security-and-hardening/references/logging-and-alerting.md'), 'Alerting', 'logging alerting section');
+for (const file of referenceFiles) {
+  const content = read(`skills/security-and-hardening/references/${file}`);
+  for (const token of ['Pattern 1', 'Benefit 1', '# Main logic here', 'TBD']) {
+    assert.equal(content.includes(token), false, `${file} must not contain placeholder ${token}`);
+  }
+  assertIncludes(content, 'Verified against', `${file} provenance line`);
+}
 
 const cors = read('skills/security-and-hardening/references/cors.md');
 assertIncludes(cors, 'CORS is not authorization', 'CORS reference auth warning');
