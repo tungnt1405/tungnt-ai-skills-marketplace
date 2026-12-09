@@ -1,6 +1,6 @@
 {
     "type": "module",
-    "version": "2.1.6",
+    "version": "2.1.7",
     "name": "tungnt-ai-skills",
     "description": "tungnt-ai-skills skills and runtime bootstrap for coding agents",
     "license": "MIT",
@@ -67,6 +67,7 @@
         "test:copilot-bootstrap": "node tests/copilot-bootstrap/run-tests.js",
         "test:skills": "node scripts/validate-skill-structure.mjs && node tests/skill-content/run-tests.js",
         "test:skill-structure": "node scripts/validate-skill-structure.mjs",
-        "test:policy": "node tests/hooks.test.js"
+        "test:policy": "node tests/hooks.test.js",
+        "test:security-scripts": "node tests/security-scripts/run-tests.js"
     }
 }

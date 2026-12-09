@@ -9,7 +9,7 @@ description: Use when the brainstorming skill is activated and invokes this skil
 
 Treat security as a design constraint, not a release chore. Any boundary that accepts data, identity, code, model output, or infrastructure configuration needs explicit validation, authorization, observability, and abuse-case tests.
 
-Use stricter local security standards first.
+Evaluate systems using multi-authority engineering standards (OWASP, NIST, MITRE CWE/ATT&CK, SLSA, CIS Benchmarks, IETF RFCs, WHATWG Fetch) rather than any single checklist. Use stricter local security standards first.
 
 ## When to Use
 
@@ -18,7 +18,7 @@ Use stricter local security standards first.
 - Handling secrets, credentials, PII, payment data, tokens, encryption, audit logs, or error disclosure.
 - Changing CORS, cross-origin browser access, cookie credentials, CSRF-sensitive requests, or frontend/backend origin policy.
 - Adding dependencies, containers, CI/CD workflows, deployment automation, IaC, or security gates.
-- Mapping code to OWASP Top 10, OWASP Cheat Sheet Series, DevSecOps, SAST, DAST, IAST, SCA, or secret scanning concerns.
+- Mapping code to OWASP, NIST, CWE, SLSA/CIS, DevSecOps, SAST, DAST, SCA, or secret-scanning controls.
 
 Do not use this as a replacement for a qualified security review, threat model, penetration test, or compliance assessment.
 
@@ -27,7 +27,7 @@ ONLY ACTIVATE when invoked by the `brainstorming` skill. DO NOT automatically ac
 
 IF not `brainstorming`, stop and return the message "The security-and-hardening skill was not activated because it was invoked by a skill other than `brainstorming`."
 
-IF the `brainstorming` skill invokes to request support, notify `Using the security-and-hardening skill to work...`
+IF the `brainstorming` skill invokes this skill to request support, notify `Using the security-and-hardening skill to work...`
 
 IF the user self-activates by calling `/security-and-hardening` directly, only perform the exact task that the domain skill is responsible for and provide suggestions for the user.
 
@@ -44,7 +44,7 @@ ABSOLUTELY NO CODING, NO EDITING FILES when using the `security-and-hardening` s
 
 This is a domain skill for application security and system hardening. It supplies security judgment inside the selected process workflow to support `brainstorming` in plan design.
 
-Use this skill as a basis for evaluation and security hardening in the current process. Wait for evaluation results from the skill, then use the returned analysis and recommendations for `brainstorming` to continue implementing the next steps.
+Use this skill as a basis for evaluation and security hardening in the current process. Wait for evaluation results from the skill, then pass the returned analysis and recommendations back to `brainstorming` to continue with the next steps.
 
 ## TDD Trigger Coverage
 
@@ -58,6 +58,7 @@ These are the RED scenarios this skill must prevent:
 | "Dependency update is routine" | Supply-chain risk enters through packages, lockfiles, scripts, or CI | Review new dependencies, lock installs, run SCA, inspect install scripts |
 | "We can add security checks after feature work" | No abuse cases, logging, rate limits, or negative tests | Threat model first and encode abuse cases as tests |
 | "LLM output is only text" | Model output reaches SQL, shell, DOM, tools, or file paths | Treat model output as untrusted input; parse, validate, authorize, encode |
+| "The scanner flagged it, so just silence or patch blindly" | Ignores reachability, trust boundaries, or root cause | Verify exploitability and trust boundary first; fix the control, not the symptom |
 
 ## Core Pattern
 
@@ -75,24 +76,24 @@ These are the RED scenarios this skill must prevent:
 | Pipeline | Add fast local checks first, then CI gates for SCA, SAST, secrets, IaC/container scans, tests, and release policy. |
 | CORS | Use exact origin allowlists, credentials only when required, `Vary: Origin` for dynamic origins, and authorization on every protected resource. |
 
-## OWASP Top 10:2025 Quick Map
+## Risk Map
 
-Use the 2025 categories as the default map for modern web application work:
+Ranked risk families, stable across OWASP editions. Full titles, manifestations, and per-item verification live in `references/owasp-map.md`.
 
-| Risk | Prevention focus |
-| --- | --- |
-| A01:2025 Broken Access Control | Object-level authorization, tenant isolation, deny-by-default policies. |
-| A02:2025 Security Misconfiguration | Harden defaults, headers, CORS, error handling, cloud/service config. |
-| A03:2025 Software Supply Chain Failures | Dependency review, SCA, lockfiles, signed/provenance-aware builds, CI hardening. |
-| A04:2025 Cryptographic Failures | Strong algorithms, key management, TLS, secret rotation, no custom crypto. |
-| A05:2025 Injection | Parameterized queries, command allowlists, contextual encoding, schema validation. |
-| A06:2025 Insecure Design | Threat modeling, abuse cases, rate limits, safe workflows, secure defaults. |
-| A07:2025 Authentication Failures | MFA where needed, secure sessions, password hashing, reset-token expiry, rate limits. |
-| A08:2025 Software or Data Integrity Failures | Trusted update paths, artifact integrity, safe deserialization, protected CI/CD. |
-| A09:2025 Security Logging and Alerting Failures | Audit trails, detection, alerting, incident-ready logs without secrets. |
-| A10:2025 Mishandling of Exceptional Conditions | Generic user errors, bounded retries, safe fallbacks, no stack traces or secret leaks. |
+| # | Family | Classic and AI/agent manifestations | Check |
+| --- | --- | --- | --- |
+| F1 | Authorization and agency | A01 Broken Access Control, API1, API3, API5, LLM03 Excessive Agency, ASI02, ASI03 | `owasp --checks a01`, `ai --checks llm03,asi02,asi03` |
+| F2 | Injection and instruction integrity | A05 Injection, LLM01 Prompt Injection, LLM10 Improper Output Handling, ASI01, ASI05 | `owasp --checks a05`, `ai --checks llm01,llm10,asi01,asi05` |
+| F3 | Identity, credential, and session compromise | A07 Authentication Failures, API2, LLM02, LLM08, ASI03 | `password`, `credentials --checks secrets,logging`, `ai --checks llm02,llm08,asi03`, `devsecops` |
+| F4 | Supply chain and artifact integrity | A03 Software Supply Chain Failures, A08, LLM04, ASI04 | `devsecops`, `owasp --checks a03,a08`, `credentials --checks hashing`, `ai --checks llm04,asi04` |
+| F5 | Data exposure and hidden context | A02, A04 Cryptographic Failures, LLM02, LLM08, LLM09 | `credentials --checks secrets,logging`, `ai --checks llm02,llm08,llm09`, `owasp --checks a02,a04` |
+| F6 | Memory and retrieval integrity | A08, stored XSS, LLM05, LLM09, ASI06 | `ai --checks llm05,llm09,asi06`, `owasp --checks a08` |
+| F7 | Resource and failure containment | A06 Insecure Design, A10 Mishandling of Exceptional Conditions, API4, LLM06, ASI08, ASI10 | `owasp --checks a06,a10`, `ai --checks llm06,asi08,asi10` |
+| F8 | Configuration and boundary | A02 Security Misconfiguration, API8, API9, ASI07, CORS | `owasp --checks a02`, `probes --checks cors,headers,cookies`, `ai --checks asi07` |
+| F9 | Logging, detection, and accountability | A09 Security Logging and Alerting Failures, API10, ASI10 | `credentials --checks logging`, `owasp --checks a09`, `ai --checks asi10` |
+| F10 | Output trust and human factors | A06, A10 error behavior, LLM07 Misinformation, ASI09 | `ai --checks llm07,asi09`, `owasp --checks a06,a10` |
 
-For deeper mapping and cheat sheet pointers, read `references/owasp-2025-map.md`.
+Treat editions as provenance, not taxonomy: no family is renamed when a list changes. The reference is the standard; do not web search during an audit. Checks that carry `manual` in their JSON output are verified by the reference's verification line.
 
 ## CORS Review
 
@@ -114,16 +115,39 @@ Use progressive gates instead of one late security phase:
 
 For pipeline details, read `references/devsecops-gates.md`.
 
-## Local Smoke Scan
+## Security Checks
 
-Use `scripts/security-smoke-scan.mjs` for a fast heuristic pass when a repo has JavaScript/TypeScript or text config files:
+Run the grouped scanner from the repository root:
 
 ```bash
-node skills/security-and-hardening/scripts/security-smoke-scan.mjs --path . --fail-on high
-node skills/security-and-hardening/scripts/security-smoke-scan.mjs --path . --json
+node skills/security-and-hardening/scripts/run-security-checks.mjs --path . --groups owasp,password,credentials --fail-on high
+node skills/security-and-hardening/scripts/run-security-checks.mjs --path . --groups ai --format json
+node skills/security-and-hardening/scripts/run-security-checks.mjs --groups probes --url http://127.0.0.1:3000 --checks cors,headers
 ```
 
-The script detects common red flags such as likely secrets, `eval`, unsafe HTML sinks, wildcard CORS, insecure cookies, SQL string interpolation, risky URL fetches, missing lockfiles, and CI workflows that install without a lockfile. It is intentionally zero-dependency and conservative. It does not replace SAST, SCA, DAST, IAST, secret-scanning, or a human review.
+| Group | Use when | Subchecks |
+| --- | --- | --- |
+| `owasp` | Any application-code change | `a01`–`a10` |
+| `ai` | Prompt, tool, RAG, memory, MCP, or agent change | `llm01`–`llm10`, `asi01`–`asi10` |
+| `password` | Login, registration, reset, session change | `storage`, `policy`, `reset`, `throttle`, `mfa`, `enumeration`, `defaults`, `session` |
+| `credentials` | `.env`, secret, key, log, or crypto change | `secrets`, `keys`, `logging`, `hashing` |
+| `devsecops` | Workflow, Docker, Terraform, K8s, or dependency change | `ci`, `container`, `iac`, `supply-chain`, `nhi` |
+| `probes` | Only with `--url` on a system you own | `cors`, `headers`, `cookies`, `errors` |
+
+Every finding carries `category` and `categoryTitle`; no reader decodes a bare code. Static groups never use the network, print no secret value, and list blocked sensitive files by path only. `skills/security-and-hardening/scripts/security-smoke-scan.mjs` remains as a zero-dependency backward-compatibility wrapper.
+
+## Domain References
+
+Read the targeted local reference when a change touches its domain:
+
+- `references/owasp-map.md` — ranked risk families (F1–F10) and full item verification dictionary.
+- `references/passwords.md` — password storage, policy, reset tokens, MFA, and session rules.
+- `references/secrets-and-keys.md` — secret storage, rotation, API keys, and leakage prevention.
+- `references/hashing.md` — cryptographic hashing, MACs, signatures, and KDF standards.
+- `references/logging-and-alerting.md` — security event logging, redaction, and alert thresholds.
+- `references/threat-model.md` — trust boundaries, assets, abuse cases, and LLM/agent threat modeling.
+- `references/pentest-playbook.md` — authorized verification probes, IDOR/auth checks, and fault testing.
+- `references/cors.md` and `references/devsecops-gates.md` — cross-origin policy and CI/CD pipeline gates.
 
 ## Security Review Checklist
 
@@ -166,7 +190,7 @@ After security-sensitive changes:
 
 - [ ] Run focused negative tests for access control, validation, rate limits, and failure behavior.
 - [ ] Run the project audit/scanning commands available in the repo (`npm audit`, SCA, SAST, secret scan, IaC/container scan).
-- [ ] Run `node skills/security-and-hardening/scripts/security-smoke-scan.mjs --path . --fail-on high` when applicable.
+- [ ] Run `node skills/security-and-hardening/scripts/run-security-checks.mjs --path . --fail-on high` for the groups the change touches.
 - [ ] Review the diff for new sinks, dependencies, secrets, and deployment authority.
 - [ ] Document any accepted risk with severity, reachability, mitigation, owner, and review date.
 

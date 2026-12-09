@@ -1,0 +1,8 @@
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c09131cd6a9e6b7b5f2d0c1c4b0a1a2b3c4d5e6
+      - run: npm ci
