@@ -846,7 +846,28 @@ function removeNativeCleanupPaths(nativeConfigWrite, env, io) {
   }
 }
 
-function readAndMergeOpenCodeConfig(configFile, pluginEntry) {
+function detectOpenCodePluginKey(env = process.env) {
+  try {
+    const result = spawnSync('opencode', ['--version'], {
+      env,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    if (result.error || result.status !== 0) {
+      return null;
+    }
+    const output = `${result.stdout || ''}\n${result.stderr || ''}`;
+    const match = output.match(/(\d+)\.(\d+)\.(\d+)/);
+    if (!match) {
+      return null;
+    }
+    return Number(match[1]) < 2 ? 'plugin' : 'plugins';
+  } catch {
+    return null;
+  }
+}
+
+function readAndMergeOpenCodeConfig(configFile, pluginEntry, env = process.env) {
   let config = {};
   if (pathExistsStrict(configFile)) {
     let raw;
@@ -864,14 +885,26 @@ function readAndMergeOpenCodeConfig(configFile, pluginEntry) {
       throw new Error(`Refusing to modify ${configFile}; root must be a JSON object`);
     }
   }
-  if (!Array.isArray(config.plugin)) {
-    if (config.plugin !== undefined) {
-      throw new Error(`Refusing to modify ${configFile}; "plugin" is not an array`);
+  const detectedKey = detectOpenCodePluginKey(env);
+  const pluginKey =
+    detectedKey ||
+    (Array.isArray(config.plugins) ? 'plugins' : Array.isArray(config.plugin) ? 'plugin' : 'plugins');
+  const legacyKey = pluginKey === 'plugins' ? 'plugin' : 'plugins';
+
+  if (!Array.isArray(config[pluginKey])) {
+    if (config[pluginKey] !== undefined) {
+      throw new Error(`Refusing to modify ${configFile}; "${pluginKey}" is not an array`);
     }
-    config.plugin = [];
+    config[pluginKey] = [];
   }
-  if (!config.plugin.includes(pluginEntry)) {
-    config.plugin.push(pluginEntry);
+  if (!config[pluginKey].includes(pluginEntry)) {
+    config[pluginKey].push(pluginEntry);
+  }
+  if (Array.isArray(config[legacyKey]) && config[legacyKey].includes(pluginEntry)) {
+    config[legacyKey] = config[legacyKey].filter((entry) => entry !== pluginEntry);
+    if (config[legacyKey].length === 0) {
+      delete config[legacyKey];
+    }
   }
   return config;
 }
@@ -882,15 +915,15 @@ function writeMergedOpenCodeConfig(configFile, config) {
   fs.renameSync(`${configFile}.tmp`, configFile);
 }
 
-export function writeOpenCodeConfig(target, env) {
+export function writeOpenCodeConfig(target, env = process.env) {
   const configFile = target.nativeConfigWrite.configFile(env);
-  const config = readAndMergeOpenCodeConfig(configFile, target.nativeConfigWrite.pluginEntry);
+  const config = readAndMergeOpenCodeConfig(configFile, target.nativeConfigWrite.pluginEntry, env);
   writeMergedOpenCodeConfig(configFile, config);
 }
 
 function runNativeConfigInstall(target, env, io) {
   const configFile = target.nativeConfigWrite.configFile(env);
-  const config = readAndMergeOpenCodeConfig(configFile, target.nativeConfigWrite.pluginEntry);
+  const config = readAndMergeOpenCodeConfig(configFile, target.nativeConfigWrite.pluginEntry, env);
   removeNativeCleanupPaths(target.nativeConfigWrite, env, io);
   writeMergedOpenCodeConfig(configFile, config);
 }
@@ -906,7 +939,10 @@ function warnOpenCodeCoexistence(target, env, io) {
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
-    if (Array.isArray(parsed.plugin) && parsed.plugin.includes(entry)) {
+    const hasEntry =
+      (Array.isArray(parsed.plugins) && parsed.plugins.includes(entry)) ||
+      (Array.isArray(parsed.plugin) && parsed.plugin.includes(entry));
+    if (hasEntry) {
       io.err(`[${target.id}] Warning: ${configFile} already registers this plugin; two mechanisms are active.\n`);
     }
   } catch {}

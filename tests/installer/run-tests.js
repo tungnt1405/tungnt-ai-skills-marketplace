@@ -1713,25 +1713,66 @@ test('writeOpenCodeConfig creates, merges, and refuses invalid json', () => {
   const target = getTargetById('opencode');
   const configFile = target.nativeConfigWrite.configFile(env);
 
-  // Creates missing file with minimal shape.
+  // Creates missing file with minimal shape (defaults to v2 "plugins").
   writeOpenCodeConfig(target, env);
   let parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
-  assert.deepEqual(parsed.plugin, [target.nativeConfigWrite.pluginEntry]);
+  assert.deepEqual(parsed.plugins, [target.nativeConfigWrite.pluginEntry]);
 
   // Preserves unrelated keys; no duplicate entry on re-run.
   fs.writeFileSync(
     configFile,
-    JSON.stringify({ $schema: 'https://opencode.ai/config.json', model: 'x/y', plugin: ['other-plugin'] })
+    JSON.stringify({ $schema: 'https://opencode.ai/config.json', model: 'x/y', plugins: ['other-plugin'] })
   );
   writeOpenCodeConfig(target, env);
   parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
-  assert.deepEqual(parsed.plugin, ['other-plugin', target.nativeConfigWrite.pluginEntry]);
+  assert.deepEqual(parsed.plugins, ['other-plugin', target.nativeConfigWrite.pluginEntry]);
   assert.equal(parsed.model, 'x/y');
 
   // Invalid existing JSON fails without clobbering.
   fs.writeFileSync(configFile, '{not json');
   assert.throws(() => writeOpenCodeConfig(target, env));
   assert.equal(fs.readFileSync(configFile, 'utf8'), '{not json');
+});
+
+test('writeOpenCodeConfig selects plugins for v2.x, plugin for v1.x, and migrates stale key', () => {
+  const home = tempDir();
+  const binV2 = path.join(home, 'bin-v2');
+  const binV1 = path.join(home, 'bin-v1');
+  fs.mkdirSync(binV2, { recursive: true });
+  fs.mkdirSync(binV1, { recursive: true });
+
+  const makeOpenCodeStub = (dir, versionText) => {
+    const exeName = process.platform === 'win32' ? 'opencode.cmd' : 'opencode';
+    const filePath = path.join(dir, exeName);
+    const body =
+      process.platform === 'win32'
+        ? `@echo off\r\necho ${versionText}\r\n`
+        : `#!/bin/sh\necho "${versionText}"\n`;
+    fs.writeFileSync(filePath, body);
+    if (process.platform !== 'win32') {
+      fs.chmodSync(filePath, 0o755);
+    }
+  };
+  makeOpenCodeStub(binV2, 'opencode v2.5.0');
+  makeOpenCodeStub(binV1, '1.18.30');
+
+  const target = getTargetById('opencode');
+  const entry = target.nativeConfigWrite.pluginEntry;
+  const configFile = target.nativeConfigWrite.configFile(fakeEnv(home));
+
+  // v2.5.0 writes "plugins" and migrates stale entry from "plugin".
+  fs.mkdirSync(path.dirname(configFile), { recursive: true });
+  fs.writeFileSync(configFile, JSON.stringify({ plugin: [entry] }));
+  writeOpenCodeConfig(target, { ...fakeEnv(home), PATH: binV2 });
+  let parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  assert.deepEqual(parsed.plugins, [entry]);
+  assert.equal(parsed.plugin, undefined, 'empty legacy plugin key removed after migration');
+
+  // v1.18.30 writes "plugin" and migrates stale entry from "plugins".
+  writeOpenCodeConfig(target, { ...fakeEnv(home), PATH: binV1 });
+  parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  assert.deepEqual(parsed.plugin, [entry]);
+  assert.equal(parsed.plugins, undefined, 'empty plugins key removed when targeting v1');
 });
 
 test('install --agent opencode --native cleans copy artifacts then writes config', () => {
@@ -1753,10 +1794,10 @@ test('install --agent opencode --native cleans copy artifacts then writes config
   assert.throws(() => fs.lstatSync(path.join(pluginsDir, 'tungnt-ai-skills.js')));
   assert.equal(fs.existsSync(path.join(pluginsDir, 'superpowers.js')), false, 'legacy alias removed');
   const parsed = JSON.parse(fs.readFileSync(path.join(home, '.config', 'opencode', 'opencode.json'), 'utf8'));
-  assert.deepEqual(parsed.plugin, [getTargetById('opencode').nativeConfigWrite.pluginEntry]);
+  assert.deepEqual(parsed.plugins, [getTargetById('opencode').nativeConfigWrite.pluginEntry]);
 });
 
-test('opencode native config guards: bad roots, non-array plugin, dangling symlink cleanup', () => {
+test('opencode native config guards: bad roots, non-array plugins, dangling symlink cleanup', () => {
   const home = tempDir();
   const env = fakeEnv(home);
   const target = getTargetById('opencode');
@@ -1769,9 +1810,9 @@ test('opencode native config guards: bad roots, non-array plugin, dangling symli
     assert.equal(fs.readFileSync(configFile, 'utf8'), root);
   }
 
-  for (const content of [JSON.stringify({ plugin: 'string' }), JSON.stringify({ plugin: null })]) {
+  for (const content of [JSON.stringify({ plugins: 'string' }), JSON.stringify({ plugins: null })]) {
     fs.writeFileSync(configFile, content);
-    assert.throws(() => writeOpenCodeConfig(target, env), /"plugin" is not an array/);
+    assert.throws(() => writeOpenCodeConfig(target, env), /"plugins" is not an array/);
     assert.equal(fs.readFileSync(configFile, 'utf8'), content);
   }
 
@@ -1785,7 +1826,7 @@ test('opencode native config guards: bad roots, non-array plugin, dangling symli
   assert.equal(code, 0);
   assert.throws(() => fs.lstatSync(danglingLink));
   const parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
-  assert.deepEqual(parsed.plugin, [target.nativeConfigWrite.pluginEntry]);
+  assert.deepEqual(parsed.plugins, [target.nativeConfigWrite.pluginEntry]);
 });
 
 test('update --agent opencode --native refreshes entry once and clears only managed cache dir', () => {
@@ -1812,8 +1853,8 @@ test('update --agent opencode --native refreshes entry once and clears only mana
   assert.ok(fs.existsSync(path.join(nodeModules, 'other-plugin')), 'sibling cache untouched');
 
   const parsed = JSON.parse(fs.readFileSync(path.join(home, '.config', 'opencode', 'opencode.json'), 'utf8'));
-  assert.equal(parsed.plugin.filter((p) => p.startsWith('tungnt-ai-skills')).length, 1);
-  assert.ok(parsed.plugin.includes(getTargetById('opencode').nativeConfigWrite.pluginEntry));
+  assert.equal(parsed.plugins.filter((p) => p.startsWith('tungnt-ai-skills')).length, 1);
+  assert.ok(parsed.plugins.includes(getTargetById('opencode').nativeConfigWrite.pluginEntry));
 });
 
 test('copy-mode warns when config entry already present but never mutates opencode.json', () => {
