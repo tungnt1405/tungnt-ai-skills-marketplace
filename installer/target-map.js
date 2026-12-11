@@ -90,7 +90,8 @@ export const TARGETS = [
     refUpdateCommands: [
       ['claude', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
       ['claude', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
-      ['claude', 'plugin', 'update', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+      ['claude', 'plugin', 'install', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+      ['claude', 'plugin', 'enable', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
     ],
     ignorableNativeFailures: [
       {
@@ -251,7 +252,7 @@ export const TARGETS = [
     refUpdateCommands: [
       ['copilot', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
       ['copilot', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
-      ['copilot', 'plugin', 'update', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+      ['copilot', 'plugin', 'install', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
     ],
     ignorableNativeFailures: [
       {
