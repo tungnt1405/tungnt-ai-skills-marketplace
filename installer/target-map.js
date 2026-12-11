@@ -245,19 +245,19 @@ export const TARGETS = [
       ['copilot', 'plugin', 'update', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
     ],
     refInstallCommands: [
-      ['copilot', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
+      ['copilot', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace', '--force'],
       ['copilot', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
       ['copilot', 'plugin', 'install', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
     ],
     refUpdateCommands: [
-      ['copilot', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
+      ['copilot', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace', '--force'],
       ['copilot', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
       ['copilot', 'plugin', 'install', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
     ],
     ignorableNativeFailures: [
       {
         commandPrefix: ['copilot', 'plugin', 'marketplace', 'remove'],
-        messageIncludes: 'not',
+        messageIncludes: 'not registered',
         note: 'Marketplace not registered; continuing with marketplace add.',
       },
       {
