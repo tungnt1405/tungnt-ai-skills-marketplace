@@ -1775,6 +1775,37 @@ test('writeOpenCodeConfig selects plugins for v2.x, plugin for v1.x, and migrate
   assert.equal(parsed.plugins, undefined, 'empty plugins key removed when targeting v1');
 });
 
+test('install --agent opencode --native runs opencode plugin add on v2.x', () => {
+  const home = tempDir();
+  const bin = path.join(home, 'bin');
+  const logFile = path.join(home, 'opencode.log');
+  fs.mkdirSync(bin, { recursive: true });
+  const exeName = process.platform === 'win32' ? 'opencode.cmd' : 'opencode';
+  const exePath = path.join(bin, exeName);
+  const script =
+    process.platform === 'win32'
+      ? `@echo off\r\nif "%1"=="--version" (echo opencode v2.5.0 & exit /b 0)\r\necho %*>>"${logFile}"\r\nexit /b 0\r\n`
+      : `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "opencode v2.5.0"; exit 0; fi\necho "$@" >> "${logFile}"\nexit 0\n`;
+  fs.writeFileSync(exePath, script);
+  if (process.platform !== 'win32') {
+    fs.chmodSync(exePath, 0o755);
+  }
+
+  const env = { ...fakeEnv(home), PATH: bin };
+  const target = getTargetById('opencode');
+  const configFile = target.nativeConfigWrite.configFile(env);
+  fs.mkdirSync(path.dirname(configFile), { recursive: true });
+  fs.writeFileSync(configFile, JSON.stringify({ plugins: [target.nativeConfigWrite.pluginEntry] }));
+
+  const out = capture();
+  const code = runCli(['install', '--agent', 'opencode', '--native'], env, out.io);
+  assert.equal(code, 0, out.stderr());
+  const logged = fs.readFileSync(logFile, 'utf8');
+  assert.ok(logged.includes(`plugin add ${target.nativeConfigWrite.pluginEntry}`), logged);
+  const parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  assert.deepEqual(parsed.plugins, [target.nativeConfigWrite.pluginEntry]);
+});
+
 test('install --agent opencode --native cleans copy artifacts then writes config', () => {
   const home = tempDir();
   const env = fakeEnv(home);
