@@ -2005,6 +2005,105 @@ test('update --agent agy --native preserves stale copy-mode plugin folder when a
   assert.equal(fs.existsSync(staleDir), true, 'stale folder must remain when native command fails');
 });
 
+test('install and update --agent opencode --native --ref develop switches plugin entry without duplicates', () => {
+  const home = tempDir();
+  const binDir = path.join(home, 'bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  const logFile = path.join(home, 'opencode.log');
+  const opencodeStub = path.join(binDir, 'opencode');
+  fs.writeFileSync(
+    opencodeStub,
+    `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+if (args[0] === '--version') {
+  console.log('opencode 2.3.2');
+  process.exit(0);
+}
+fs.appendFileSync(${JSON.stringify(logFile)}, args.join(' ') + '\\n');
+`,
+  );
+  fs.chmodSync(opencodeStub, 0o755);
+  const env = { ...fakeEnv(home), PATH: `${binDir}${path.delimiter}${process.env.PATH || ''}` };
+  const configFile = path.join(home, '.config', 'opencode', 'opencode.json');
+
+  assert.equal(runCli(['install', '--agent', 'opencode', '--native'], env, capture().io), 0);
+  const out = capture();
+  assert.equal(runCli(['install', '--agent', 'opencode', '--native', '--ref', 'develop'], env, out.io), 0, out.stderr());
+  const parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  assert.deepEqual(parsed.plugins, [
+    'tungnt-ai-skills@git+https://github.com/tungnt1405/tungnt-ai-skills-marketplace#develop',
+  ]);
+  const logged = fs.readFileSync(logFile, 'utf8');
+  assert.ok(logged.includes('plugin add tungnt-ai-skills@git+https://github.com/tungnt1405/tungnt-ai-skills-marketplace#develop'), logged);
+
+  assert.equal(runCli(['update', '--agent', 'opencode', '--native', '--ref', 'main'], env, capture().io), 0);
+  const reverted = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  assert.deepEqual(reverted.plugins, [
+    'tungnt-ai-skills@git+https://github.com/tungnt1405/tungnt-ai-skills-marketplace#main',
+  ]);
+});
+
+test('install --agent copilot --native --ref develop --dry-run plans local ref checkout source', () => {
+  const home = tempDir();
+  const env = fakeEnv(home);
+  const out = capture();
+  const code = runCli(['install', '--agent', 'copilot', '--native', '--ref', 'develop', '--dry-run'], env, out.io);
+  assert.equal(code, 0, out.stderr());
+  const expectedCheckout = path.join(home, '.tungnt-ai-skills', 'refs', 'develop');
+  assert.ok(out.stdout().includes('Ref: develop'), out.stdout());
+  assert.ok(out.stdout().includes(`Ref source: ${expectedCheckout}`), out.stdout());
+  assert.ok(out.stdout().includes(`Command: copilot plugin marketplace add ${expectedCheckout}`), out.stdout());
+});
+
+test('install --agent copilot --native --ref develop clones ref and passes checkout path to copilot', () => {
+  const home = tempDir();
+  const repoDir = tempDir();
+  const binDir = path.join(home, 'bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  const logFile = path.join(home, 'copilot.log');
+
+  // Create a minimal local git repository with a develop branch.
+  const gitInit = spawnSync('git', ['init', '-b', 'develop', repoDir], { encoding: 'utf8' });
+  assert.equal(gitInit.status, 0, gitInit.stderr);
+  fs.writeFileSync(path.join(repoDir, 'README.md'), '# test\n');
+  assert.equal(spawnSync('git', ['-C', repoDir, 'config', 'user.email', 'test@example.com']).status, 0);
+  assert.equal(spawnSync('git', ['-C', repoDir, 'config', 'user.name', 'Test']).status, 0);
+  assert.equal(spawnSync('git', ['-C', repoDir, 'add', 'README.md']).status, 0);
+  assert.equal(spawnSync('git', ['-C', repoDir, 'commit', '-m', 'init']).status, 0);
+
+  const copilotStub = path.join(binDir, 'copilot');
+  fs.writeFileSync(
+    copilotStub,
+    `#!/usr/bin/env node\nconst fs = require('node:fs');\nfs.appendFileSync(${JSON.stringify(logFile)}, process.argv.slice(2).join(' ') + '\\n');\n`,
+  );
+  fs.chmodSync(copilotStub, 0o755);
+
+  const env = {
+    ...fakeEnv(home),
+    PATH: `${binDir}${path.delimiter}${process.env.PATH || ''}`,
+    TUNGNTSKILLS_MARKETPLACE_GIT_URL: repoDir,
+  };
+  const out = capture();
+  const code = runCli(['install', '--agent', 'copilot', '--native', '--ref', 'develop'], env, out.io);
+  assert.equal(code, 0, out.stderr());
+
+  const expectedCheckout = path.join(home, '.tungnt-ai-skills', 'refs', 'develop');
+  assert.equal(fs.existsSync(path.join(expectedCheckout, 'README.md')), true);
+  const logged = fs.readFileSync(logFile, 'utf8');
+  assert.ok(logged.includes(`plugin marketplace add ${expectedCheckout}`), logged);
+  assert.ok(logged.includes('plugin install tungnt-ai-skills@tungnt-ai-skills-marketplace'), logged);
+});
+
+test('install rejects invalid --ref values', () => {
+  const home = tempDir();
+  const env = fakeEnv(home);
+  const out = capture();
+  const code = runCli(['install', '--agent', 'copilot', '--native', '--ref', '../bad'], env, out.io);
+  assert.equal(code, 1);
+  assert.ok(out.stderr().includes('Invalid --ref value'), out.stderr());
+});
+
 async function run() {
   let failed = 0;
   for (const { name, fn } of tests) {

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
@@ -26,11 +27,12 @@ import {
 } from './package-copy.js';
 
 const USAGE = `Usage:
-  tungnt-ai-skills install [--all] [--agent <id>] [--dry-run] [--force] [--native] [--debug]
-  tungnt-ai-skills update [--all] [--agent <id>] [--dry-run] [--native] [--debug]
+  tungnt-ai-skills install [--all] [--agent <id>] [--dry-run] [--force] [--native] [--ref <branch>] [--debug]
+  tungnt-ai-skills update [--all] [--agent <id>] [--dry-run] [--native] [--ref <branch>] [--debug]
   tungnt-ai-skills targets
 
 Supported agents: ${supportedTargetIds().join(', ')}
+--ref <branch> selects a GitHub branch/tag (e.g. develop) for --native installs and updates.
 --debug enables hook debug logging (policy.hookDebug=true) in the installed setting.json; without it hooks stay silent.`;
 
 export function runCli(argv = process.argv.slice(2), env = process.env, io = defaultIo()) {
@@ -56,6 +58,16 @@ function defaultIo() {
   };
 }
 
+function validateRefOption(ref) {
+  if (!ref || ref.startsWith('--')) {
+    throw new Error('Missing value for --ref');
+  }
+  if (!/^[A-Za-z0-9._/-]+$/.test(ref) || ref.includes('..') || ref.startsWith('-') || ref.startsWith('/') || ref.endsWith('/')) {
+    throw new Error(`Invalid --ref value: ${ref}`);
+  }
+  return ref;
+}
+
 function parseUpdateArgs(args) {
   const options = {
     all: false,
@@ -63,6 +75,7 @@ function parseUpdateArgs(args) {
     debug: false,
     dryRun: false,
     native: false,
+    ref: undefined,
   };
 
   for (let index = 0; index < args.length; index += 1) {
@@ -81,6 +94,9 @@ function parseUpdateArgs(args) {
       options.dryRun = true;
     } else if (arg === '--native') {
       options.native = true;
+    } else if (arg === '--ref') {
+      options.ref = validateRefOption(args[index + 1]);
+      index += 1;
     } else {
       throw new Error(`Unknown option: ${arg}`);
     }
@@ -100,6 +116,7 @@ function parseInstallArgs(args) {
     dryRun: false,
     force: false,
     native: false,
+    ref: undefined,
   };
 
   for (let index = 0; index < args.length; index += 1) {
@@ -120,6 +137,9 @@ function parseInstallArgs(args) {
       options.force = true;
     } else if (arg === '--native') {
       options.native = true;
+    } else if (arg === '--ref') {
+      options.ref = validateRefOption(args[index + 1]);
+      index += 1;
     } else {
       throw new Error(`Unknown option: ${arg}`);
     }
@@ -163,23 +183,32 @@ function install(args, env, io) {
     if (options.native) {
       io.out('Native: enabled\n');
     }
+    if (options.ref) {
+      io.out(`Ref: ${options.ref}\n`);
+    }
   }
 
   const failures = [];
   for (const target of targets) {
-    const destination = target.defaultTarget(env);
-    const expectedParent = target.expectedParent(env);
-    io.out(`\n[${target.id}] ${target.displayName}\n`);
+    const resolvedTarget = withResolvedNativeRef(target, options.ref);
+    const destination = resolvedTarget.defaultTarget(env);
+    const expectedParent = resolvedTarget.expectedParent(env);
+    io.out(`\n[${resolvedTarget.id}] ${resolvedTarget.displayName}\n`);
     io.out(`Target: ${destination}\n`);
     if (options.dryRun) {
-      if (options.native && target.nativeConfigWrite) {
+      if (options.native && resolvedTarget.nativeConfigWrite) {
         io.out('Mode: native config write\n');
-        io.out(`Config file: ${target.nativeConfigWrite.configFile(env)}\n`);
-        io.out(`Plugin entry: ${target.nativeConfigWrite.pluginEntry}\n`);
-        printNativeCleanupPlan(target.nativeConfigWrite.cleanupPaths, env, io);
-      } else if (target.nativeCommands && options.native) {
-        const commands = nativeCommandsForInstall(target, options);
-        io.out(options.force && target.updateCommands ? 'Mode: native update commands\n' : 'Mode: native marketplace commands\n');
+        io.out(`Config file: ${resolvedTarget.nativeConfigWrite.configFile(env)}\n`);
+        io.out(`Plugin entry: ${resolvedTarget.nativeConfigWrite.pluginEntry}\n`);
+        printNativeCleanupPlan(resolvedTarget.nativeConfigWrite.cleanupPaths, env, io);
+      } else if (resolvedTarget.nativeCommands && options.native) {
+        let commands = nativeCommandsForInstall(resolvedTarget, options);
+        if (options.ref && options.ref !== 'main') {
+          const checkoutDir = getRefCheckoutDir(options.ref, env);
+          io.out(`Ref source: ${checkoutDir}\n`);
+          commands = rewriteCommandsForRef(commands, checkoutDir);
+        }
+        io.out(options.force && resolvedTarget.updateCommands ? 'Mode: native update commands\n' : 'Mode: native marketplace commands\n');
         for (const command of commands) {
           io.out(`Command: ${command.join(' ')}\n`);
         }
@@ -231,17 +260,21 @@ function install(args, env, io) {
         io.out('Status: planned\n');
         continue;
       }
-      if (target.nativeConfigWrite && options.native) {
-        validateSource(packageRoot, target);
-        runNativeConfigInstall(target, env, io);
+      if (resolvedTarget.nativeConfigWrite && options.native) {
+        validateSource(packageRoot, resolvedTarget);
+        runNativeConfigInstall(resolvedTarget, env, io);
         io.out('Mode: native config write\n');
         io.out('Status: installed\n');
-        printNextSteps(target, io);
+        printNextSteps(resolvedTarget, io);
         continue;
       }
       if (target.nativeCommands && (options.native || !target.nativeOptional)) {
         if (options.native) {
-          const commands = nativeCommandsForInstall(target, options);
+          let commands = nativeCommandsForInstall(target, options);
+          if (options.ref && options.ref !== 'main') {
+            const checkoutDir = ensureNativeRefCheckout(options.ref, env, io);
+            commands = rewriteCommandsForRef(commands, checkoutDir);
+          }
           const commandTarget = { ...target, nativeCommands: commands };
           const missingCommand = missingNativeCommand(commandTarget, env);
           if (missingCommand) {
@@ -387,30 +420,42 @@ function update(args, env, io) {
 
   const failures = [];
   for (const target of targets) {
-    const destination = target.defaultTarget(env);
-    io.out(`\n[${target.id}] ${target.displayName}\n`);
+    const resolvedTarget = withResolvedNativeRef(target, options.ref);
+    const destination = resolvedTarget.defaultTarget(env);
+    io.out(`\n[${resolvedTarget.id}] ${resolvedTarget.displayName}\n`);
     io.out(`Target: ${destination}\n`);
     try {
-      validateSource(packageRoot, target);
-      if (target.updateCommands && options.native) {
+      validateSource(packageRoot, resolvedTarget);
+      if (resolvedTarget.updateCommands && options.native) {
         if (options.dryRun) {
+          let commands = resolvedTarget.updateCommands;
+          if (options.ref && options.ref !== 'main') {
+            const checkoutDir = getRefCheckoutDir(options.ref, env);
+            io.out(`Ref source: ${checkoutDir}\n`);
+            commands = rewriteCommandsForRef(commands, checkoutDir);
+          }
           io.out('Mode: native update commands\n');
-          for (const command of target.updateCommands) {
+          for (const command of commands) {
             io.out(`Command: ${command.join(' ')}\n`);
           }
-          printNativeCleanupPlan(target.nativeCleanupPaths, env, io);
+          printNativeCleanupPlan(resolvedTarget.nativeCleanupPaths, env, io);
           io.out('Status: planned\n');
           continue;
         }
-        const missingCommand = missingNativeCommand({ nativeCommands: target.updateCommands }, env);
+        let commands = resolvedTarget.updateCommands;
+        if (options.ref && options.ref !== 'main') {
+          const checkoutDir = ensureNativeRefCheckout(options.ref, env, io);
+          commands = rewriteCommandsForRef(commands, checkoutDir);
+        }
+        const missingCommand = missingNativeCommand({ nativeCommands: commands }, env);
         if (missingCommand) {
           throw new Error(`Native command not found: ${missingCommand}`);
         }
         let unavailable;
         try {
-          runNativeCommands({ ...target, nativeCommands: target.updateCommands }, env, io);
-          if (target.nativeCleanupPaths) {
-            removeNativeCleanupPaths({ cleanupPaths: target.nativeCleanupPaths }, env, io);
+          runNativeCommands({ ...resolvedTarget, nativeCommands: commands }, env, io);
+          if (resolvedTarget.nativeCleanupPaths) {
+            removeNativeCleanupPaths({ cleanupPaths: resolvedTarget.nativeCleanupPaths }, env, io);
           }
           io.out('Status: updated\n');
           continue;
@@ -420,21 +465,21 @@ function update(args, env, io) {
           }
           unavailable = error;
         }
-        if (!target.fallbackInstall) {
+        if (!resolvedTarget.fallbackInstall) {
           throw unavailable;
         }
-        io.err(`Note: ${target.displayName} native commands unavailable (${unavailable.message}); using installer fallback.\n`);
+        io.err(`Note: ${resolvedTarget.displayName} native commands unavailable (${unavailable.message}); using installer fallback.\n`);
       }
 
       if (options.dryRun) {
-        if (options.native && target.nativeConfigWrite) {
+        if (options.native && resolvedTarget.nativeConfigWrite) {
           io.out('Mode: native config write\n');
-          io.out(`Config file: ${target.nativeConfigWrite.configFile(env)}\n`);
-          io.out(`Plugin entry: ${target.nativeConfigWrite.pluginEntry}\n`);
-          for (const cleanup of target.nativeConfigWrite.cleanupPaths || []) {
+          io.out(`Config file: ${resolvedTarget.nativeConfigWrite.configFile(env)}\n`);
+          io.out(`Plugin entry: ${resolvedTarget.nativeConfigWrite.pluginEntry}\n`);
+          for (const cleanup of resolvedTarget.nativeConfigWrite.cleanupPaths || []) {
             io.out(`Cleanup: ${cleanup.path(env)}\n`);
           }
-          io.out(`Cleanup (cache): ${target.nativeConfigWrite.cachePackageDir(env)}\n`);
+          io.out(`Cleanup (cache): ${resolvedTarget.nativeConfigWrite.cachePackageDir(env)}\n`);
         } else {
           io.out('Mode: installer refresh\n');
           io.out('Command: tungnt-ai-skills install');
@@ -462,11 +507,11 @@ function update(args, env, io) {
       if (target.nativeCommands && !target.fallbackInstall && !target.nativeOptional) {
         throw new Error(`${target.displayName} does not declare an installer refresh fallback. Use update --agent ${target.id} --native.`);
       }
-      if (target.nativeConfigWrite && options.native) {
-        validateSource(packageRoot, target);
-        writeOpenCodeConfig(target, env);
-        removeNativeCleanupPaths(target.nativeConfigWrite, env, io);
-        const cacheDir = target.nativeConfigWrite.cachePackageDir(env);
+      if (resolvedTarget.nativeConfigWrite && options.native) {
+        validateSource(packageRoot, resolvedTarget);
+        writeOpenCodeConfig(resolvedTarget, env);
+        removeNativeCleanupPaths(resolvedTarget.nativeConfigWrite, env, io);
+        const cacheDir = resolvedTarget.nativeConfigWrite.cachePackageDir(env);
         if (pathExistsStrict(cacheDir)) {
           ensureInsideExpectedParent(cacheDir, path.dirname(cacheDir));
           fs.rmSync(cacheDir, { recursive: true, force: true });
@@ -897,11 +942,25 @@ function readAndMergeOpenCodeConfig(configFile, pluginEntry, env = process.env) 
     }
     config[pluginKey] = [];
   }
+  const gitEntryPrefix = 'tungnt-ai-skills@git+https://github.com/tungnt1405/tungnt-ai-skills-marketplace#';
+  if (pluginEntry.startsWith(gitEntryPrefix)) {
+    config[pluginKey] = config[pluginKey].filter(
+      (entry) => entry === pluginEntry || typeof entry !== 'string' || !entry.startsWith(gitEntryPrefix)
+    );
+  }
   if (!config[pluginKey].includes(pluginEntry)) {
     config[pluginKey].push(pluginEntry);
   }
-  if (Array.isArray(config[legacyKey]) && config[legacyKey].includes(pluginEntry)) {
-    config[legacyKey] = config[legacyKey].filter((entry) => entry !== pluginEntry);
+  if (Array.isArray(config[legacyKey])) {
+    config[legacyKey] = config[legacyKey].filter((entry) => {
+      if (entry === pluginEntry) {
+        return false;
+      }
+      if (pluginEntry.startsWith(gitEntryPrefix) && typeof entry === 'string' && entry.startsWith(gitEntryPrefix)) {
+        return false;
+      }
+      return true;
+    });
     if (config[legacyKey].length === 0) {
       delete config[legacyKey];
     }
@@ -1056,4 +1115,66 @@ function printTargets(env, io) {
   for (const target of getAllTargets()) {
     io.out(`${target.id}\t${target.displayName}\t${target.defaultTarget(env)}\n`);
   }
+}
+
+const MARKETPLACE_REPO_SLUG = 'tungnt1405/tungnt-ai-skills-marketplace';
+const MARKETPLACE_REPO_URL = 'https://github.com/tungnt1405/tungnt-ai-skills-marketplace';
+
+function withResolvedNativeRef(target, ref) {
+  if (!ref || !target.nativeConfigWrite?.pluginEntry) {
+    return target;
+  }
+  const base = target.nativeConfigWrite.pluginEntry.replace(/#[^#]+$/, '');
+  return {
+    ...target,
+    nativeConfigWrite: {
+      ...target.nativeConfigWrite,
+      pluginEntry: `${base}#${ref}`,
+    },
+  };
+}
+
+function getRefCheckoutDir(ref, env = process.env) {
+  const home = env.HOME || env.USERPROFILE || os.homedir();
+  const safeRef = ref.replace(/\//g, '__');
+  return path.join(home, '.tungnt-ai-skills', 'refs', safeRef);
+}
+
+function runGit(args, env) {
+  const result = spawnSync('git', args, {
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    const details = (result.stderr || result.stdout || '').trim();
+    throw new Error(details ? `git ${args[0]} failed: ${details}` : `git ${args[0]} exited with ${result.status}`);
+  }
+  return result;
+}
+
+function ensureNativeRefCheckout(ref, env, io) {
+  const checkoutDir = getRefCheckoutDir(ref, env);
+  const repoUrl = env.TUNGNTSKILLS_MARKETPLACE_GIT_URL || `${MARKETPLACE_REPO_URL}.git`;
+  if (pathExistsStrict(path.join(checkoutDir, '.git'))) {
+    runGit(['-C', checkoutDir, 'fetch', '--depth', '1', 'origin', ref], env);
+    runGit(['-C', checkoutDir, 'checkout', '-B', ref, 'FETCH_HEAD'], env);
+    io.out(`Updated ref checkout (${ref}): ${checkoutDir}\n`);
+    return checkoutDir;
+  }
+  fs.mkdirSync(path.dirname(checkoutDir), { recursive: true });
+  runGit(['clone', '--depth', '1', '--branch', ref, '--single-branch', repoUrl, checkoutDir], env);
+  io.out(`Checked out ref (${ref}): ${checkoutDir}\n`);
+  return checkoutDir;
+}
+
+function rewriteCommandsForRef(commands, sourcePath) {
+  return commands.map((command) =>
+    command.map((part) =>
+      part === MARKETPLACE_REPO_SLUG || part === MARKETPLACE_REPO_URL ? sourcePath : part
+    )
+  );
 }
