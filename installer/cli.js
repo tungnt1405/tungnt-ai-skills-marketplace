@@ -1224,17 +1224,36 @@ function runGit(args, env) {
   return result;
 }
 
+function rewriteCheckoutCodexMarketplace(checkoutDir) {
+  const marketplacePath = path.join(checkoutDir, '.agents', 'plugins', 'marketplace.json');
+  if (!pathExistsStrict(marketplacePath)) {
+    return;
+  }
+  const parsed = JSON.parse(fs.readFileSync(marketplacePath, 'utf8'));
+  if (!Array.isArray(parsed.plugins)) {
+    return;
+  }
+  parsed.plugins = parsed.plugins.map((plugin) =>
+    plugin && typeof plugin === 'object'
+      ? { ...plugin, source: { source: 'local', path: './' } }
+      : plugin
+  );
+  fs.writeFileSync(marketplacePath, `${JSON.stringify(parsed, null, 2)}\n`);
+}
+
 function ensureNativeRefCheckout(ref, env, io) {
   const checkoutDir = getRefCheckoutDir(ref, env);
   const repoUrl = env.TUNGNTSKILLS_MARKETPLACE_GIT_URL || `${MARKETPLACE_REPO_URL}.git`;
   if (pathExistsStrict(path.join(checkoutDir, '.git'))) {
     runGit(['-C', checkoutDir, 'fetch', '--depth', '1', 'origin', ref], env);
-    runGit(['-C', checkoutDir, 'checkout', '-B', ref, 'FETCH_HEAD'], env);
+    runGit(['-C', checkoutDir, 'checkout', '-f', '-B', ref, 'FETCH_HEAD'], env);
+    rewriteCheckoutCodexMarketplace(checkoutDir);
     io.out(`Updated ref checkout (${ref}): ${checkoutDir}\n`);
     return checkoutDir;
   }
   fs.mkdirSync(path.dirname(checkoutDir), { recursive: true });
   runGit(['clone', '--depth', '1', '--branch', ref, '--single-branch', repoUrl, checkoutDir], env);
+  rewriteCheckoutCodexMarketplace(checkoutDir);
   io.out(`Checked out ref (${ref}): ${checkoutDir}\n`);
   return checkoutDir;
 }

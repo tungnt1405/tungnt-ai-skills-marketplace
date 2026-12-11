@@ -2224,7 +2224,8 @@ if (args[2] === 'add') {
   assert.deepEqual(lines, [
     'plugin marketplace remove tungnt-ai-skills-marketplace',
     `plugin marketplace add ${expectedCheckout}`,
-    'plugin update tungnt-ai-skills@tungnt-ai-skills-marketplace',
+    'plugin install tungnt-ai-skills@tungnt-ai-skills-marketplace',
+    'plugin enable tungnt-ai-skills@tungnt-ai-skills-marketplace',
   ]);
 
   // Switch back to main
@@ -2235,7 +2236,8 @@ if (args[2] === 'add') {
   assert.deepEqual(lines, [
     'plugin marketplace remove tungnt-ai-skills-marketplace',
     'plugin marketplace add tungnt1405/tungnt-ai-skills-marketplace',
-    'plugin update tungnt-ai-skills@tungnt-ai-skills-marketplace',
+    'plugin install tungnt-ai-skills@tungnt-ai-skills-marketplace',
+    'plugin enable tungnt-ai-skills@tungnt-ai-skills-marketplace',
   ]);
 });
 
