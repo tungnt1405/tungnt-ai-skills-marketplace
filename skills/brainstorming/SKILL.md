@@ -11,19 +11,10 @@ People often haven't finished working out what they want. Good questions help th
 
 ## Settings Scan
 
-Before taking actions, read `tais/setting.json` at the project root if available (fallback: `setting.json` at plugin root) and respect its `policy` values. The template is `setting.template.json`.
-
-| Key | Effect |
-| --- | --- |
-| `policy.autoCommit` | When `false`: do not auto-commit — leave changes for the user. |
-| `policy.autoTest` | When `false`: do not auto-run tests, install dependencies, or create test files unless the user agrees. |
-| `policy.dangerousCommands.blocked` | Never execute commands in this list. |
-| `policy.dangerousCommands.askConfirmation` | When `true`: ask the user before running any destructive command. |
-| `policy.sensitiveFiles.blocked` | Do not read or write files matching these patterns. |
-| `policy.sensitiveFiles.askConfirmation` | When `true`: ask the user before touching sensitive files. |
-| `policy.installAndUpdate.askUser` | When `true`: ask the user before installing or updating dependencies. |
-
-MUST remember the policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in the current workspace if available or `setting.json` at the plugin root to get policies.
+Read `tais/setting.json` (fallback: plugin `setting.json`; read-only) if not already in context. Policy overrides specs and templates:
+- `autoCommit: false` → do not commit the design doc or changes.
+- `autoTest: false` → do not include creating test files (`*.test.*`, `*.spec.*`, `tests/**`), running tests, or installing dependencies in the spec unless the user explicitly agrees during brainstorming; use manual verification criteria instead.
+- `dangerousCommands` / `sensitiveFiles` / `installAndUpdate` → never touch blocked items; ask before confirmed ones (including new dependencies).
 
 ## First: What Do You Actually Know?
 
@@ -201,6 +192,7 @@ After writing the spec document:
 2. **Internal consistency:** Do any sections contradict each other? Does the architecture match the feature descriptions?
 3. **Scope check:** Is this focused enough for a single implementation plan, or does it need decomposition?
 4. **Ambiguity check:** Could any requirement be interpreted two different ways? If so, pick one and make it explicit.
+5. **Policy check:** Does the spec require creating/running tests while `policy.autoTest` is `false`, or adding dependencies while `installAndUpdate.askUser` is `true`? If so, ask the user for explicit approval or replace with manual verification criteria.
 
 When dispatching a fresh subagent with `builder-check-prompt.md` (if available), sort what the builder asks into three piles:
 - **Answered already** by the conversation or the project: put the answer in the document.
