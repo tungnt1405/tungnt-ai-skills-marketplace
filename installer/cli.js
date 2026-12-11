@@ -222,11 +222,11 @@ function install(args, env, io) {
         if (target.packageFallback) {
           printFallbackPlan(packageRoot, target.packageFallback, env, io);
         }
-        printNextSteps(target, io);
+        printNextSteps(target, io, env);
       } else if (target.nativeCommands && !target.nativeOptional) {
         io.out('Mode: native marketplace commands\n');
         io.out('Native commands are available only with --native\n');
-        printNextSteps(target, io);
+        printNextSteps(target, io, env);
       } else if (target.installMode === 'config') {
         io.out('Mode: config files\n');
       } else {
@@ -265,7 +265,7 @@ function install(args, env, io) {
         runNativeConfigInstall(resolvedTarget, env, io);
         io.out('Mode: native config write\n');
         io.out('Status: installed\n');
-        printNextSteps(resolvedTarget, io);
+        printNextSteps(resolvedTarget, io, env);
         continue;
       }
       if (target.nativeCommands && (options.native || !target.nativeOptional)) {
@@ -291,7 +291,7 @@ function install(args, env, io) {
               io.out(`Note: ${target.postInstallNotes}\n`);
             }
             if (target.printNextStepsAfterNative) {
-              printNextSteps(target, io);
+              printNextSteps(target, io, env);
             }
             continue;
           } catch (error) {
@@ -313,7 +313,7 @@ function install(args, env, io) {
           installPackageFallback(packageRoot, target.packageFallback, env, options);
         }
         io.out('Status: marketplace configured\n');
-        printNextSteps(target, io);
+        printNextSteps(target, io, env);
         continue;
       }
       const expectedParent = target.expectedParent(env);
@@ -347,7 +347,7 @@ function install(args, env, io) {
       if (target.postInstallNotes) {
         io.out(`Note: ${target.postInstallNotes}\n`);
       }
-      printNextSteps(target, io);
+      printNextSteps(target, io, env);
     } catch (error) {
       failures.push({ target, error });
       io.err(`[${target.id}] ${error.message}\n`);
@@ -527,7 +527,7 @@ function update(args, env, io) {
           installPackageFallback(packageRoot, target.packageFallback, env, installOptions);
         }
         io.out('Status: updated\n');
-        printNextSteps(target, io);
+        printNextSteps(target, io, env);
         continue;
       }
 
@@ -774,12 +774,26 @@ function printFallbackPlan(packageRoot, fallback, env, io) {
   }
 }
 
-function printNextSteps(target, io) {
-  if (!target.nextSteps || target.nextSteps.length === 0) {
+function resolveNextSteps(target, env = process.env) {
+  const steps = [...(target.nextSteps || [])];
+  if (target.minVersion) {
+    const version = detectOpenCodeVersion(env);
+    if (!version) {
+      steps.unshift(target.minVersion.fallbackStep);
+    } else if (!isVersionAtLeast(version, target.minVersion)) {
+      steps.unshift(target.minVersion.outdatedStep(version.raw));
+    }
+  }
+  return steps;
+}
+
+function printNextSteps(target, io, env = process.env) {
+  const steps = resolveNextSteps(target, env);
+  if (steps.length === 0) {
     return;
   }
   io.out('Next steps:\n');
-  for (const step of target.nextSteps) {
+  for (const step of steps) {
     io.out(`  ${step}\n`);
   }
 }
@@ -891,7 +905,7 @@ function removeNativeCleanupPaths(nativeConfigWrite, env, io) {
   }
 }
 
-function detectOpenCodePluginKey(env = process.env) {
+function detectOpenCodeVersion(env = process.env) {
   try {
     const result = spawnSync('opencode', ['--version'], {
       env,
@@ -906,10 +920,33 @@ function detectOpenCodePluginKey(env = process.env) {
     if (!match) {
       return null;
     }
-    return Number(match[1]) < 2 ? 'plugin' : 'plugins';
+    return {
+      major: Number(match[1]),
+      minor: Number(match[2]),
+      patch: Number(match[3]),
+      raw: match[0],
+    };
   } catch {
     return null;
   }
+}
+
+function isVersionAtLeast(version, min) {
+  if (version.major !== min.major) {
+    return version.major > min.major;
+  }
+  if (version.minor !== min.minor) {
+    return version.minor > min.minor;
+  }
+  return version.patch >= min.patch;
+}
+
+function detectOpenCodePluginKey(env = process.env) {
+  const version = detectOpenCodeVersion(env);
+  if (!version) {
+    return null;
+  }
+  return version.major < 2 ? 'plugin' : 'plugins';
 }
 
 function readAndMergeOpenCodeConfig(configFile, pluginEntry, env = process.env) {

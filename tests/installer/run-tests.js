@@ -2130,6 +2130,53 @@ test('install rejects invalid --ref values', () => {
   assert.ok(out.stderr().includes('Invalid --ref value'), out.stderr());
 });
 
+test('opencode nextSteps hides 1.18.30 warning when version is satisfied and warns otherwise', () => {
+  const makeStub = (dir, versionText) => {
+    fs.mkdirSync(dir, { recursive: true });
+    const exeName = process.platform === 'win32' ? 'opencode.cmd' : 'opencode';
+    const exePath = path.join(dir, exeName);
+    const body =
+      process.platform === 'win32'
+        ? `@echo off\r\nif "%1"=="--version" (echo ${versionText} & exit /b 0)\r\nexit /b 0\r\n`
+        : `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "${versionText}"; exit 0; fi\nexit 0\n`;
+    fs.writeFileSync(exePath, body);
+    if (process.platform !== 'win32') {
+      fs.chmodSync(exePath, 0o755);
+    }
+  };
+
+  // v2.5.0: satisfied -> no 1.18.30 warning
+  const homeV2 = tempDir();
+  const binV2 = path.join(homeV2, 'bin');
+  makeStub(binV2, 'opencode v2.5.0');
+  const outV2 = capture();
+  assert.equal(runCli(['install', '--agent', 'opencode', '--native'], { ...fakeEnv(homeV2), PATH: binV2 }, outV2.io), 0, outV2.stderr());
+  assert.equal(outV2.stdout().includes('1.18.30'), false, outV2.stdout());
+  assert.ok(outV2.stdout().includes('Restart OpenCode after installation.'), outV2.stdout());
+
+  // v1.18.30: satisfied -> no 1.18.30 warning
+  const homeV1Ok = tempDir();
+  const binV1Ok = path.join(homeV1Ok, 'bin');
+  makeStub(binV1Ok, '1.18.30');
+  const outV1Ok = capture();
+  assert.equal(runCli(['install', '--agent', 'opencode', '--native'], { ...fakeEnv(homeV1Ok), PATH: binV1Ok }, outV1Ok.io), 0, outV1Ok.stderr());
+  assert.equal(outV1Ok.stdout().includes('1.18.30'), false, outV1Ok.stdout());
+
+  // v1.18.29: outdated -> shows upgrade warning with detected version
+  const homeOld = tempDir();
+  const binOld = path.join(homeOld, 'bin');
+  makeStub(binOld, 'opencode v1.18.29');
+  const outOld = capture();
+  assert.equal(runCli(['install', '--agent', 'opencode', '--native'], { ...fakeEnv(homeOld), PATH: binOld }, outOld.io), 0, outOld.stderr());
+  assert.ok(outOld.stdout().includes('Upgrade OpenCode to 1.18.30 or later (detected 1.18.29)'), outOld.stdout());
+
+  // opencode missing from PATH -> shows fallback confirm step
+  const homeMissing = tempDir();
+  const outMissing = capture();
+  assert.equal(runCli(['install', '--agent', 'opencode', '--native'], { ...fakeEnv(homeMissing), PATH: '' }, outMissing.io), 0, outMissing.stderr());
+  assert.ok(outMissing.stdout().includes('Confirm `opencode --version` reports 1.18.30 or later'), outMissing.stdout());
+});
+
 async function run() {
   let failed = 0;
   for (const { name, fn } of tests) {

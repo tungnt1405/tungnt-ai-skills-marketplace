@@ -311,8 +311,16 @@ export const TARGETS = [
       cachePackageDir: (env = process.env) =>
         path.join(env.XDG_CACHE_HOME || joinHome(env, '.cache'), 'opencode', 'node_modules', PLUGIN_NAME),
     },
+    minVersion: {
+      major: 1,
+      minor: 18,
+      patch: 30,
+      fallbackStep:
+        'Confirm `opencode --version` reports 1.18.30 or later; older builds fail with PluginModule.LoadError and register no skills.',
+      outdatedStep: (detected) =>
+        `Upgrade OpenCode to 1.18.30 or later (detected ${detected}); older builds fail with PluginModule.LoadError and register no skills.`,
+    },
     nextSteps: [
-      'Confirm `opencode --version` reports 1.18.30 or later; older builds fail with PluginModule.LoadError and register no skills.',
       'Restart OpenCode after installation.',
       'Ask the agent to list skills; tungnt-ai-skills entries should appear.',
     ],
