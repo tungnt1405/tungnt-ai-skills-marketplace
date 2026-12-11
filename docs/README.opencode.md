@@ -41,7 +41,7 @@ installer `--native` cleanup removes legacy alias leftovers from older installs.
 ## Install Method 0: npx installer (recommended)
 
 ```bash
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent opencode
+npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent opencode
 ```
 
 This copies the package to `~/.config/opencode/tungnt-ai-skills/` and registers the plugin file at
