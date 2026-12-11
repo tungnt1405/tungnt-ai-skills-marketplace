@@ -30,16 +30,12 @@ that norms say you ask about first (a merge, a push to a shared branch, a
 publish); and a plan so broken that every path forward is a guess. For those,
 stop and ask.
 
-## Settings Compliance
+## Policy Gate
 
-Before dispatching the first implementer, check previously saved policies (if any); if not found or not remembered, MUST read `tais/setting.json` in the current workspace if available (fallback: `setting.json` at plugin root). Subagents skip bootstrap, so the controller must pass relevant policies in every implementation prompt:
-
-- **`policy.autoCommit`**: When `false`, tell implementer to skip commits — leave changes uncommitted.
-- **`policy.autoTest`**: When `false`, tell implementer to skip running tests, installing dependencies, and creating test files unless explicitly requested.
-- **`policy.dangerousCommands.blocked`**: Pass blocked command list so implementer avoids them.
-- **`policy.sensitiveFiles.blocked`**: Pass blocked file patterns so implementer avoids them.
-
-MUST remember policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in the current workspace if available or `setting.json` at plugin root to get policies.
+Read `tais/setting.json` (fallback: plugin `setting.json`; read-only) if not already in context. Policy overrides specs and plans; pass active rules into every subagent prompt (subagents skip bootstrap):
+- `autoCommit: false` → skip commits; leave changes uncommitted.
+- `autoTest: false` → skip creating test files, running tests, and installing dependencies unless explicitly approved by the user.
+- `dangerousCommands` / `sensitiveFiles` / `installAndUpdate` → pass blocked lists/patterns; never touch blocked items and ask before confirmed ones.
 
 ## Status Tracking
 

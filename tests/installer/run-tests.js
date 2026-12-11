@@ -1295,6 +1295,32 @@ test('antigravity pre-invocation enables debug logging via policy.hookDebug', fu
   assert.equal(logged.includes('"conversationId":"conv-dbg"'), true, logged);
 });
 
+test('antigravity pre-invocation resolves workspace tais/setting.json regardless of cwd', function () {
+  if (process.platform === 'win32') {
+    this.skip();
+  }
+  const hookPath = path.join(PACKAGE_ROOT, 'hooks', 'antigravity-pre-invocation');
+  const stateDir = tempDir();
+  const workspace = tempDir();
+  const otherCwd = tempDir();
+  fs.mkdirSync(path.join(workspace, 'tais'), { recursive: true });
+  fs.writeFileSync(
+    path.join(workspace, 'tais', 'setting.json'),
+    JSON.stringify({ policy: { autoCommit: false, autoTest: true } })
+  );
+
+  const run = spawnSync('bash', [hookPath], {
+    cwd: otherCwd,
+    input: JSON.stringify({ invocationNum: 0, conversationId: 'conv-ws-policy', workspacePaths: [workspace] }),
+    encoding: 'utf8',
+    env: { ...process.env, TAIS_HOOK_STATE_DIR: stateDir },
+  });
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout.includes('Auto-Test is ENABLED'), true, run.stdout);
+  assert.equal(run.stdout.includes('Auto-Commit is DISABLED'), true, run.stdout);
+});
+
 test('update --agent codex clears installed plugin cache before refreshing fallback', () => {
   const home = tempDir();
   const env = emptyPathEnv(home);

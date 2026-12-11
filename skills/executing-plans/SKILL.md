@@ -42,11 +42,12 @@ that norms say you ask about first (a merge, a push to a shared branch, a
 publish); and a plan so broken that every path forward is a guess. For
 those, stop and ask.
 
-## Settings Compliance
+## Policy Gate
 
-Before starting execution, check previously saved policies (if any); if not found or not remembered, MUST read `tais/setting.json` in the current workspace if available (fallback: `setting.json` at plugin root). Respect `policy.autoCommit`: when `false`, do not auto-commit — leave changes for the user. Respect `policy.autoTest`: when `false`, do not auto-run tests, install dependencies, or create test files unless the user requests.
-
-MUST remember policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in the current workspace if available or `setting.json` at the plugin root to get policies.
+Read `tais/setting.json` (fallback: plugin `setting.json`; read-only) if not already in context. Policy overrides specs and plans:
+- `autoCommit: false` → do not commit — leave changes for the user.
+- `autoTest: false` → do not create test files, run tests, or install dependencies unless the user explicitly agrees.
+- `dangerousCommands` / `sensitiveFiles` / `installAndUpdate` → never touch blocked items; ask before confirmed ones.
 
 ## Lightweight Status Tracking
 

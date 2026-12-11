@@ -11,19 +11,12 @@ description: Use when about to claim work is complete, fixed, or passing, before
 
 **Violating the letter of this rule is violating the spirit of this rule.**
 
-Before taking actions, read `tais/setting.json` at the project root if available (fallback: `setting.json` at plugin root) and respect its `policy` values. The template is `setting.template.json`.
+## Policy Gate
 
-| Key | Effect |
-| --- | --- |
-| `policy.autoCommit` | When `false`: do not auto-commit — leave changes for the user. |
-| `policy.autoTest` | When `false`: do not auto-run tests, install dependencies, or create test files unless the user agrees. |
-| `policy.dangerousCommands.blocked` | Never execute commands in this list. |
-| `policy.dangerousCommands.askConfirmation` | When `true`: ask the user before running any destructive command. |
-| `policy.sensitiveFiles.blocked` | Do not read or write files matching these patterns. |
-| `policy.sensitiveFiles.askConfirmation` | When `true`: ask the user before touching sensitive files. |
-| `policy.installAndUpdate.askUser` | When `true`: ask the user before installing or updating dependencies. |
-
-MUST remember the policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in the current workspace if available or `setting.json` at the plugin root to get policies.
+Read `tais/setting.json` (fallback: plugin `setting.json`; read-only) if not already in context. Policy overrides verification defaults:
+- `autoCommit: false` → do not commit.
+- `autoTest: false` → do not create test files, run tests, or install dependencies unless the user explicitly agrees (report unverified instead of running).
+- `dangerousCommands` / `sensitiveFiles` / `installAndUpdate` → never touch blocked items; ask before confirmed ones.
 
 ## The Iron Law
 

@@ -5,9 +5,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Ưu tiên lấy cấu hình từ project (PWD/tais/setting.json)
+# Ưu tiên lấy cấu hình từ project (TAIS_WORKSPACE_DIR hoặc PWD)/tais/setting.json
 # Nếu không có, dùng setting.json mặc định của plugin
-PROJECT_SETTING="tais/setting.json"
+WORKSPACE_DIR="${TAIS_WORKSPACE_DIR:-$PWD}"
+PROJECT_SETTING="${WORKSPACE_DIR}/tais/setting.json"
 GLOBAL_SETTING="${PLUGIN_ROOT}/setting.json"
 
 if [ -f "$PROJECT_SETTING" ]; then
@@ -22,26 +23,64 @@ else
 <important-reminder>IN YOUR FIRST REPLY AFTER SEEING THIS MESSAGE YOU MUST TELL THE USER: ⚠️ Lần đầu cài đặt/Update: Hệ thống chưa có file cấu hình settings. Bạn hãy dùng skill \`configuring-settings\` để hỏi người dùng muốn cài đặt cấu hình Chung (Global) hay Cục bộ (Local) nhé. Mặc định nên gợi ý cài Global.</important-reminder>"
 fi
 
+DEFAULT_BLOCKED_CMDS="rm -rf /, rm -rf *, mkfs, dd, chmod -R 777 /, chown -R"
+DEFAULT_BLOCKED_FILES="**/.env, **/*.pem, **/.ssh/id_*, **/secrets.json"
+
+parse_with_node() {
+    node -e '
+const fs = require("fs");
+const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+const p = (data && data.policy) || {};
+const dc = p.dangerousCommands || {};
+const sf = p.sensitiveFiles || {};
+const out = [
+  String(p.autoCommit ?? false),
+  String(p.autoTest ?? false),
+  Array.isArray(dc.blocked) ? dc.blocked.join(", ") : process.argv[2],
+  Array.isArray(sf.blocked) ? sf.blocked.join(", ") : process.argv[3],
+  String(dc.askConfirmation ?? true),
+];
+process.stdout.write(out.join("\n"));
+' "$SETTING_FILE" "$DEFAULT_BLOCKED_CMDS" "$DEFAULT_BLOCKED_FILES"
+}
+
+parse_with_python() {
+    python3 -c '
+import json, sys
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    data = json.load(f)
+p = (data or {}).get("policy") or {}
+dc = p.get("dangerousCommands") or {}
+sf = p.get("sensitiveFiles") or {}
+def b(v, d): return "true" if (d if v is None else v) else "false"
+blocked_cmds = ", ".join(dc["blocked"]) if isinstance(dc.get("blocked"), list) else sys.argv[2]
+blocked_files = ", ".join(sf["blocked"]) if isinstance(sf.get("blocked"), list) else sys.argv[3]
+print("\n".join([b(p.get("autoCommit"), False), b(p.get("autoTest"), False), blocked_cmds, blocked_files, b(dc.get("askConfirmation"), True)]))
+' "$SETTING_FILE" "$DEFAULT_BLOCKED_CMDS" "$DEFAULT_BLOCKED_FILES"
+}
+
 if [ -z "$SETTING_FILE" ] || [ ! -f "$SETTING_FILE" ]; then
     AUTO_COMMIT="false"
     AUTO_TEST="false"
-    BLOCKED_CMDS="rm -rf /, rm -rf *, mkfs, dd, chmod -R 777 /, chown -R"
-    BLOCKED_FILES="**/.env, **/*.pem, **/.ssh/id_*, **/secrets.json"
+    BLOCKED_CMDS="$DEFAULT_BLOCKED_CMDS"
+    BLOCKED_FILES="$DEFAULT_BLOCKED_FILES"
     ASK_CONFIRM="true"
+elif command -v jq >/dev/null 2>&1 && jq -e . "$SETTING_FILE" >/dev/null 2>&1; then
+    AUTO_COMMIT=$(jq -r '.policy.autoCommit // false' "$SETTING_FILE")
+    AUTO_TEST=$(jq -r '.policy.autoTest // false' "$SETTING_FILE")
+    BLOCKED_CMDS=$(jq -r --arg def "$DEFAULT_BLOCKED_CMDS" 'if .policy.dangerousCommands.blocked then (.policy.dangerousCommands.blocked | join(", ")) else $def end' "$SETTING_FILE")
+    BLOCKED_FILES=$(jq -r --arg def "$DEFAULT_BLOCKED_FILES" 'if .policy.sensitiveFiles.blocked then (.policy.sensitiveFiles.blocked | join(", ")) else $def end' "$SETTING_FILE")
+    ASK_CONFIRM=$(jq -r '.policy.dangerousCommands.askConfirmation // true' "$SETTING_FILE")
+elif command -v node >/dev/null 2>&1 && PARSED=$(parse_with_node 2>/dev/null); then
+    { IFS= read -r AUTO_COMMIT; IFS= read -r AUTO_TEST; IFS= read -r BLOCKED_CMDS; IFS= read -r BLOCKED_FILES; IFS= read -r ASK_CONFIRM; } <<< "$PARSED"
+elif command -v python3 >/dev/null 2>&1 && PARSED=$(parse_with_python 2>/dev/null); then
+    { IFS= read -r AUTO_COMMIT; IFS= read -r AUTO_TEST; IFS= read -r BLOCKED_CMDS; IFS= read -r BLOCKED_FILES; IFS= read -r ASK_CONFIRM; } <<< "$PARSED"
 else
-    if command -v jq >/dev/null 2>&1 && jq -e . "$SETTING_FILE" >/dev/null 2>&1; then
-        AUTO_COMMIT=$(jq -r '.policy.autoCommit // false' "$SETTING_FILE")
-        AUTO_TEST=$(jq -r '.policy.autoTest // false' "$SETTING_FILE")
-        BLOCKED_CMDS=$(jq -r 'if .policy.dangerousCommands.blocked then (.policy.dangerousCommands.blocked | join(", ")) else "rm -rf /, rm -rf *, mkfs, dd, chmod -R 777 /, chown -R" end' "$SETTING_FILE")
-        BLOCKED_FILES=$(jq -r 'if .policy.sensitiveFiles.blocked then (.policy.sensitiveFiles.blocked | join(", ")) else "**/.env, **/*.pem, **/.ssh/id_*, **/secrets.json" end' "$SETTING_FILE")
-        ASK_CONFIRM=$(jq -r '.policy.dangerousCommands.askConfirmation // true' "$SETTING_FILE")
-    else
-        AUTO_COMMIT="false"
-        AUTO_TEST="false"
-        BLOCKED_CMDS="rm -rf /, rm -rf *, mkfs, dd, chmod -R 777 /, chown -R"
-        BLOCKED_FILES="**/.env, **/*.pem, **/.ssh/id_*, **/secrets.json"
-        ASK_CONFIRM="true"
-    fi
+    AUTO_COMMIT="false"
+    AUTO_TEST="false"
+    BLOCKED_CMDS="$DEFAULT_BLOCKED_CMDS"
+    BLOCKED_FILES="$DEFAULT_BLOCKED_FILES"
+    ASK_CONFIRM="true"
 fi
 
 if [ "$AUTO_COMMIT" = "false" ] || [ "$AUTO_COMMIT" = "null" ]; then
