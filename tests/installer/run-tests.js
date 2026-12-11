@@ -2177,6 +2177,68 @@ test('opencode nextSteps hides 1.18.30 warning when version is satisfied and war
   assert.ok(outMissing.stdout().includes('Confirm `opencode --version` reports 1.18.30 or later'), outMissing.stdout());
 });
 
+test('update --agent claude --native --ref develop and --ref main switch marketplace source', () => {
+  const home = tempDir();
+  const repoDir = tempDir();
+  const binDir = path.join(home, 'bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  const logFile = path.join(home, 'claude.log');
+
+  const gitInit = spawnSync('git', ['init', '-b', 'develop', repoDir], { encoding: 'utf8' });
+  assert.equal(gitInit.status, 0, gitInit.stderr);
+  fs.writeFileSync(path.join(repoDir, 'README.md'), '# test\n');
+  assert.equal(spawnSync('git', ['-C', repoDir, 'config', 'user.email', 'test@example.com']).status, 0);
+  assert.equal(spawnSync('git', ['-C', repoDir, 'config', 'user.name', 'Test']).status, 0);
+  assert.equal(spawnSync('git', ['-C', repoDir, 'add', 'README.md']).status, 0);
+  assert.equal(spawnSync('git', ['-C', repoDir, 'commit', '-m', 'init']).status, 0);
+
+  const claudeStub = path.join(binDir, 'claude');
+  fs.writeFileSync(
+    claudeStub,
+    `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(logFile)}, args.join(' ') + '\\n');
+if (args[2] === 'remove' && !fs.existsSync(${JSON.stringify(logFile + '.registered')})) {
+  console.error('Marketplace not found');
+  process.exit(1);
+}
+if (args[2] === 'add') {
+  fs.writeFileSync(${JSON.stringify(logFile + '.registered')}, '1');
+}
+`,
+  );
+  fs.chmodSync(claudeStub, 0o755);
+
+  const env = {
+    ...fakeEnv(home),
+    PATH: `${binDir}${path.delimiter}${process.env.PATH || ''}`,
+    TUNGNTSKILLS_MARKETPLACE_GIT_URL: repoDir,
+  };
+
+  // Switch to develop even when marketplace wasn't registered yet
+  const outDev = capture();
+  assert.equal(runCli(['update', '--agent', 'claude', '--native', '--ref', 'develop'], env, outDev.io), 0, outDev.stderr());
+  const expectedCheckout = path.join(home, '.tungnt-ai-skills', 'refs', 'develop');
+  let lines = fs.readFileSync(logFile, 'utf8').trim().split('\n');
+  assert.deepEqual(lines, [
+    'plugin marketplace remove tungnt-ai-skills-marketplace',
+    `plugin marketplace add ${expectedCheckout}`,
+    'plugin update tungnt-ai-skills@tungnt-ai-skills-marketplace',
+  ]);
+
+  // Switch back to main
+  fs.writeFileSync(logFile, '');
+  const outMain = capture();
+  assert.equal(runCli(['update', '--agent', 'claude', '--native', '--ref', 'main'], env, outMain.io), 0, outMain.stderr());
+  lines = fs.readFileSync(logFile, 'utf8').trim().split('\n');
+  assert.deepEqual(lines, [
+    'plugin marketplace remove tungnt-ai-skills-marketplace',
+    'plugin marketplace add tungnt1405/tungnt-ai-skills-marketplace',
+    'plugin update tungnt-ai-skills@tungnt-ai-skills-marketplace',
+  ]);
+});
+
 async function run() {
   let failed = 0;
   for (const { name, fn } of tests) {
