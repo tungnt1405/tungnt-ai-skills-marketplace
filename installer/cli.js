@@ -921,10 +921,47 @@ export function writeOpenCodeConfig(target, env = process.env) {
   writeMergedOpenCodeConfig(configFile, config);
 }
 
+function runOpenCodePluginAdd(pluginEntry, env, io) {
+  const result = spawnSync('opencode', ['plugin', 'add', pluginEntry], {
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    const details = (result.stderr || result.stdout || '').trim();
+    throw new Error(
+      details
+        ? `opencode plugin add exited with ${result.status}: ${details}`
+        : `opencode plugin add exited with ${result.status}`
+    );
+  }
+  if (result.stdout) {
+    io.out(result.stdout);
+  }
+}
+
 function runNativeConfigInstall(target, env, io) {
   const configFile = target.nativeConfigWrite.configFile(env);
-  const config = readAndMergeOpenCodeConfig(configFile, target.nativeConfigWrite.pluginEntry, env);
+  const pluginEntry = target.nativeConfigWrite.pluginEntry;
+  const detectedKey = detectOpenCodePluginKey(env);
+  const config = readAndMergeOpenCodeConfig(configFile, pluginEntry, env);
   removeNativeCleanupPaths(target.nativeConfigWrite, env, io);
+  if (detectedKey === 'plugins') {
+    if (pathExistsStrict(configFile)) {
+      const pre = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+      if (Array.isArray(pre.plugins) && pre.plugins.includes(pluginEntry)) {
+        pre.plugins = pre.plugins.filter((entry) => entry !== pluginEntry);
+        writeMergedOpenCodeConfig(configFile, pre);
+      }
+    }
+    runOpenCodePluginAdd(pluginEntry, env, io);
+    const merged = readAndMergeOpenCodeConfig(configFile, pluginEntry, env);
+    writeMergedOpenCodeConfig(configFile, merged);
+    return;
+  }
   writeMergedOpenCodeConfig(configFile, config);
 }
 
