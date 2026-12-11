@@ -623,13 +623,17 @@ function runNativeCommands(target, env, io = defaultIo()) {
       }
     }
 
-    if (result.stdout) {
-      io.out(result.stdout);
-    }
-    if (result.stderr) {
-      io.err(result.stderr);
-    }
+    const flushOutput = () => {
+      if (result.stdout) {
+        io.out(result.stdout);
+      }
+      if (result.stderr) {
+        io.err(result.stderr);
+      }
+    };
+
     if (result.error) {
+      flushOutput();
       throw result.error;
     }
     if (result.status !== 0) {
@@ -638,8 +642,10 @@ function runNativeCommands(target, env, io = defaultIo()) {
         io.out(`Note: ${failure.note}\n`);
         continue;
       }
+      flushOutput();
       throw new Error(`${command} ${args.join(' ')} exited with ${result.status}`);
     }
+    flushOutput();
   }
 }
 
