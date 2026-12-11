@@ -35,30 +35,25 @@ If a local project instruction conflicts with a skill, follow the project instru
 
 ## Project Settings Compliance
 
-Before taking actions, read `tais/setting.json` at the project root if available (fallback: `setting.json` at plugin root) and respect its `policy` values. The template is `setting.template.json`.
+Before taking actions, read `tais/setting.json` at the project root if available (fallback: `setting.json` at plugin root; read-only).
 
 | Key | Effect |
 | --- | --- |
-| `policy.autoCommit` | When `false`: do not auto-commit — leave changes for the user. |
-| `policy.autoTest` | When `false`: do not auto-run tests, install dependencies, or create test files unless the user agrees. |
+| `policy.autoCommit` | `false`: do not commit — leave changes for the user. |
+| `policy.autoTest` | `false`: do not create test files, run tests, or install dependencies unless the user agrees. |
 | `policy.dangerousCommands.blocked` | Never execute commands in this list. |
-| `policy.dangerousCommands.askConfirmation` | When `true`: ask the user before running any destructive command. |
-| `policy.sensitiveFiles.blocked` | Do not read or write files matching these patterns. |
-| `policy.sensitiveFiles.askConfirmation` | When `true`: ask the user before touching sensitive files. |
-| `policy.installAndUpdate.askUser` | When `true`: ask the user before installing or updating dependencies. |
-| `policy.thirdPartySkills.allowed` | Only these skill names may be dispatched by `third-party-skill-dispatch`; anything else is refused with install/allowlist guidance. Defaults to empty, so nothing dispatches until the user configures it globally or in `tais/setting.json`. `["*"]` allows every installed skill. |
-| `policy.thirdPartySkills.denied` | These skill names are refused by `third-party-skill-dispatch` before any prompt is written. Deny wins over allow, including `["*"]`. |
-
-MUST remember the policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in the current workspace if available or `setting.json` at the plugin root to get policies.
+| `policy.dangerousCommands.askConfirmation` | `true`: ask before running any destructive command. |
+| `policy.sensitiveFiles.blocked` | Never read or write matching files. |
+| `policy.sensitiveFiles.askConfirmation` | `true`: ask before touching sensitive files. |
+| `policy.installAndUpdate.askUser` | `true`: ask before installing or updating dependencies. |
+| `policy.thirdPartySkills.allowed` | Allowlist for `third-party-skill-dispatch` (defaults to empty `[]`; `["*"]` allows all installed). |
+| `policy.thirdPartySkills.denied` | Denylist for `third-party-skill-dispatch` (deny wins over allow, including `["*"]`). |
 
 **Rules:**
-- Resolve settings in this order:
-  1. `tais/setting.json` in current workspace
-  2. Plugin `setting.json`
-  3. Safe defaults if missing/invalid
-- Read `setting.json` once at the start of work.
-- Never mutate `setting.json` unless the user explicitly asks.
-- Pass relevant policy values to subagents when dispatching them (they skip bootstrap).
+- Resolve in order: `tais/setting.json` in workspace → plugin `setting.json` → Safe defaults if missing/invalid.
+- **Policy overrides specs and templates:** Never plan, spec, or run a policy-restricted action. If a request or spec requires one (e.g., creating/running tests when `autoTest: false`), **stop and ask the user** before proceeding.
+- Never mutate `setting.json` unless explicitly asked.
+- Pass active policy values to subagents (they skip bootstrap).
 
 ## Skill Priority
 

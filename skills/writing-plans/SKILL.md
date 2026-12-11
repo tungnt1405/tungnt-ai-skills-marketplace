@@ -5,13 +5,14 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 # Writing Plans
 
-## Settings Scan
+## Policy Gate
 
-- Check if brainstorming memory recorded policies for compliance; STRICTLY COMPLY with policies. If policies are lost or missing, read `tais/setting.json` in the current workspace if available (fallback: `setting.json` at plugin root) (read-only — never mutate). Check `policy.autoCommit`, `policy.autoTest`, `policy.dangerousCommands`, `policy.sensitiveFiles`, and `policy.installAndUpdate` to shape which questions you ask and default assumptions you accept.
+Read `tais/setting.json` (fallback: plugin `setting.json`; read-only) if not already in context. Policy overrides specs and templates:
+- `autoCommit: false` → omit commit steps.
+- `autoTest: false` → omit test-file creation, test execution, and dependency installation unless the user explicitly agrees.
+- `dangerousCommands` / `sensitiveFiles` / `installAndUpdate` → never touch blocked items; ask before confirmed ones.
 
-If the file is missing, continue with defaults. MUST remember and follow settings in `tais/setting.json` (fallback: `setting.json` at plugin root).
-
-MUST remember policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in the current workspace if available or `setting.json` at plugin root to get policies.
+**Spec vs. Policy Conflict Gate:** Before writing the plan, check if the spec requires creating/running tests (`*.test.*`, `*.spec.*`, `tests/**`) while `autoTest: false`, or installing packages while `installAndUpdate.askUser: true`. If it does, **stop and ask the user** whether to (1) allow those actions for this plan or (2) omit them and list manual verification steps instead.
 
 ## Overview
 
@@ -108,9 +109,9 @@ A task is the smallest unit that carries its own test cycle and is worth a fresh
 
 ### Single file only
 
-- `policy.autoTest`, `policy.dangerousCommands`, `policy.sensitiveFiles`, and `policy.installAndUpdate` check policies being configured. If all are off, add **Step 0: Do not perform the following actions:** do not auto-commit, do not run commands in policy, do not read/write sensitiveFiles files, do not auto installAndUpdate without user prompt. If some policies are enabled/disabled, for disabled policies add structure **Step 0: Do not perform the following actions:** ... If all are allowed, do not add **Step 0: Do not perform the following actions:**
-
-- Step 5 structure below needs to check `policy.autoCommit`; if enabled, add step 5 structure; if not enabled, omit step 5 structure.
+- If any policy restricts actions (`autoCommit: false`, `autoTest: false`, `dangerousCommands`, `sensitiveFiles`, `installAndUpdate`), add **Step 0: Policy constraints** listing only the active restrictions (omit Step 0 if none apply).
+- If `policy.autoTest` is `false` (and user did not approve tests): **omit** `Test:` files and **omit** Steps 1, 2, 4 (write/run tests); add a brief manual verification note instead.
+- If `policy.autoCommit` is `false`: **omit** Step 5 (Commit).
 
 ````markdown
 ### Task N: [Component Name]
@@ -268,7 +269,7 @@ Phase n -> Phase n+1
 
 ---
 
-### Phase 4 - Testing
+### Phase 4 - Testing (only when `policy.autoTest` is `true` or user-approved; otherwise replace with Manual Verification checklist)
 
 #### Goal
 
@@ -464,7 +465,7 @@ Each step must contain actual content the engineer needs. These are **plan failu
 - Exact file paths always
 - Complete code in every step — if a step changes code, show code
 - Exact commands with expected output
-- DRY, YAGNI, TDD, commit frequently (subject to `policy.autoCommit`)
+- DRY, YAGNI, TDD (when `policy.autoTest` is `true`), commit frequently (when `policy.autoCommit` is `true`)
 
 ## Self-Review
 

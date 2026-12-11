@@ -48,6 +48,10 @@ jobs:
           npm run test:policy
           npm pack --dry-run
 
+      - name: Strip GitHub-only sections from README before npm publish
+        if: steps.check_npm.outputs.published == 'false'
+        run: node scripts/strip-github-only-readme.mjs
+
       - name: Publish to npm
         if: steps.check_npm.outputs.published == 'false'
         run: npm publish --provenance --access public

@@ -7,11 +7,12 @@ description: Use when investigating a bug, tracing an incident, exploring unfami
 
 Investigate before fixing. Reconstruct what is happening from evidence, document confidence, and stop at diagnosis unless the user explicitly asks for implementation.
 
-## Settings Scan
+## Policy Gate
 
-Before the investigation questions phase, read `tais/setting.json` in current workspace if available (fallback: `setting.json` at plugin root) (read-only — never modify). Check `policy.autoCommit`, `policy.autoTest`, `policy.dangerousCommands`, `policy.sensitiveFiles`, and `policy.installAndUpdate` to shape what questions you ask and what default assumptions you accept.
-
-MANDATORY to remember policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in current workspace if available or `setting.json` at plugin root to get policies.
+Read `tais/setting.json` (fallback: plugin `setting.json`; read-only) if not already in context. Policy overrides workflow defaults:
+- `autoCommit: false` → do not commit.
+- `autoTest: false` → do not create test files, run tests, or install dependencies unless the user explicitly agrees.
+- `dangerousCommands` / `sensitiveFiles` / `installAndUpdate` → never touch blocked items; ask before confirmed ones.
 
 ## When To Use
 

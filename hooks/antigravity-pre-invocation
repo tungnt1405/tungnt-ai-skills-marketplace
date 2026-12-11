@@ -18,6 +18,7 @@ stdin_payload="$(cat || true)"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+workspace_path="$(printf '%s' "$stdin_payload" | sed -n 's/.*"workspacePaths"[[:space:]]*:[[:space:]]*\[[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
 
 # Debug logging is off by default. Enabled when:
 # - TAIS_HOOK_DEBUG env var is set, or
@@ -26,8 +27,7 @@ hook_debug_enabled() {
   if [ -n "${TAIS_HOOK_DEBUG:-}" ]; then
     return 0
   fi
-  local workspace_path candidate
-  workspace_path="$(printf '%s' "$stdin_payload" | sed -n 's/.*"workspacePaths"[[:space:]]*:[[:space:]]*\[[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  local candidate
   for candidate in \
     "${workspace_path:+${workspace_path}/tais/setting.json}" \
     "${PLUGIN_ROOT}/tais/setting.json" \
@@ -137,7 +137,7 @@ ${bootstrap_content}
 </EXTREMELY_IMPORTANT>"
 
 if [ -f "${PLUGIN_ROOT}/hooks/framework-skills-hook" ]; then
-    privacy_prompt_content=$(bash "${PLUGIN_ROOT}/hooks/framework-skills-hook" 2>&1 || echo "Error generating privacy prompt")
+    privacy_prompt_content=$(TAIS_WORKSPACE_DIR="$workspace_path" bash "${PLUGIN_ROOT}/hooks/framework-skills-hook" 2>&1 || echo "Error generating privacy prompt")
     session_context="${session_context}
 
 ${privacy_prompt_content}"

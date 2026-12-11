@@ -1,4 +1,6 @@
 import { execSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -16,17 +18,41 @@ function assert(condition, message) {
 }
 
 try {
-    const stdout = execSync('bash hooks/framework-skills-hook', { cwd: PLUGIN_ROOT }).toString();
-    
-    assert(stdout.includes('@@PRIVACY_PROMPT@@'), 'Contains @@PRIVACY_PROMPT@@ marker');
-    assert(stdout.includes('BLOCKED Commands'), 'Mentions BLOCKED Commands');
-    assert(stdout.includes('SENSITIVE Files'), 'Mentions SENSITIVE Files');
-    
-    // Check default fallback behavior
-    assert(stdout.includes('rm -rf /'), 'Default deny commands are present');
-    assert(stdout.includes('.env'), 'Default sensitive files are blocked');
-    assert(stdout.includes('Auto-Commit is DISABLED'), 'Mentions Auto-Commit rule is disabled by default');
-    assert(stdout.includes('Auto-Test is DISABLED'), 'Mentions Auto-Test rule is disabled by default');
+    const customWorkspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tais-hook-workspace-'));
+    try {
+        fs.mkdirSync(path.join(customWorkspace, 'tais'), { recursive: true });
+        fs.writeFileSync(
+            path.join(customWorkspace, 'tais', 'setting.json'),
+            JSON.stringify({ policy: { autoCommit: false, autoTest: true } }),
+        );
+        const stdout = execSync(`bash "${path.join(PLUGIN_ROOT, 'hooks', 'framework-skills-hook')}"`, {
+            cwd: customWorkspace,
+        }).toString();
+
+        assert(stdout.includes('@@PRIVACY_PROMPT@@'), 'Contains @@PRIVACY_PROMPT@@ marker');
+        assert(stdout.includes('BLOCKED Commands'), 'Mentions BLOCKED Commands');
+        assert(stdout.includes('SENSITIVE Files'), 'Mentions SENSITIVE Files');
+
+        // Workspace tais/setting.json sets autoCommit: false, autoTest: true
+        assert(stdout.includes('rm -rf /'), 'Default deny commands are present');
+        assert(stdout.includes('.env'), 'Default sensitive files are blocked');
+        assert(stdout.includes('Auto-Commit is DISABLED'), 'Respects tais/setting.json autoCommit: false');
+        assert(stdout.includes('Auto-Test is ENABLED'), 'Respects tais/setting.json autoTest: true');
+    } finally {
+        fs.rmSync(customWorkspace, { recursive: true, force: true });
+    }
+
+    // Fallback to plugin setting.json when workspace has no tais/setting.json
+    const emptyWorkspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tais-hook-fallback-'));
+    try {
+        const fallbackOut = execSync(`bash "${path.join(PLUGIN_ROOT, 'hooks', 'framework-skills-hook')}"`, {
+            cwd: emptyWorkspace,
+        }).toString();
+        assert(fallbackOut.includes('Auto-Commit is DISABLED'), 'Fallback setting.json disables Auto-Commit');
+        assert(fallbackOut.includes('Auto-Test is DISABLED'), 'Fallback setting.json disables Auto-Test');
+    } finally {
+        fs.rmSync(emptyWorkspace, { recursive: true, force: true });
+    }
     
 } catch (error) {
     console.error('Test execution failed', error);

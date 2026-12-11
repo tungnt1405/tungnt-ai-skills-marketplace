@@ -26,14 +26,11 @@ npx tungnt-ai-skills install --agent claude
 Valid `--agent` values: `claude`, `codex`, `copilot`, `gemini`, `opencode`, `agy`, `antigravity`, `antigravity-ide`, `antigravity-all`.
 
 <details>
-<summary>Install latest from GitHub (before npm release)</summary>
+<summary>Force latest npm version (bypass npx cache)</summary>
 
 ```bash
-# All supported agents
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install
-
-# Specific agent (add --native if supported)
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills install --agent <agent>
+npx --yes tungnt-ai-skills@latest install
+npx --yes tungnt-ai-skills@latest update
 ```
 
 </details>
@@ -41,25 +38,29 @@ npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungn
 ### Update
 
 ```bash
-# Update all installations managed by the installer (npm LTS)
+# Update all installations managed by the installer
 npx tungnt-ai-skills update
 
-# Update a specific agent (npm LTS)
+# Update a specific agent
 npx tungnt-ai-skills update --agent claude
 ```
 
+<!-- github-only:start -->
 <details>
-<summary>Update to latest from GitHub (before npm release)</summary>
+<summary>Try unreleased changes (develop branch)</summary>
 
 ```bash
-# All supported agents
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update
+# Install or update all supported agents from develop
+npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills install
+npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update
 
-# Specific agent (add --native if supported)
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace -- tungnt-ai-skills update --agent <agent>
+# Native mode (add --ref develop)
+npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills install --agent copilot --native --ref develop
+npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update --agent copilot --native --ref develop
 ```
 
 </details>
+<!-- github-only:end -->
 
 ---
 

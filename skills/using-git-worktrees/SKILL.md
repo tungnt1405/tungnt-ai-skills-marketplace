@@ -132,13 +132,11 @@ if [ -f go.mod ]; then go mod download; fi
 
 ## Step 3: Verify Clean Baseline
 
-### Settings Scan
+### Policy Gate
 
-- Check if policies are remembered to comply with, STRICTLY COMPLY with policies if missing or policies are not found: read `tais/setting.json` in current workspace if available (fallback: `setting.json` at plugin root) (read-only — never modify). Check `policy.autoCommit`, `policy.autoTest`, `policy.dangerousCommands`, `policy.sensitiveFiles`, and `policy.installAndUpdate` to shape what questions you ask and what default assumptions you accept.
-
-If the file is missing, proceed with defaults. MANDATORY to remember and follow settings in `tais/setting.json` (fallback: `setting.json` at plugin root).
-
-MANDATORY to remember policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in current workspace if available or `setting.json` at plugin root to get policies.
+Read `tais/setting.json` (fallback: plugin `setting.json`; read-only) if not already in context:
+- `autoTest: false` → skip baseline test runs and dependency installs unless the user explicitly agrees.
+- `dangerousCommands` / `sensitiveFiles` / `installAndUpdate` → never touch blocked items; ask before confirmed ones.
 
 ### Verification
 

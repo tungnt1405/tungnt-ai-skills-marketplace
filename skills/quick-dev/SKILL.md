@@ -7,13 +7,12 @@ description: Use for trivial, low-risk implementation requests that can be compl
 
 Implement a small, clear change that always requires brainstorming to reason about the issue but does not require full planning and writing-plans. This is a fast path, not a shortcut around quality.
 
-## Settings Scan
+## Policy Gate
 
-- Check if brainstorming memory recorded policies for compliance; STRICTLY COMPLY with policies. If policies are lost or missing, read `tais/setting.json` in the current workspace if available (fallback: `setting.json` at plugin root) (read-only — never mutate). Check `policy.autoCommit`, `policy.autoTest`, `policy.dangerousCommands`, `policy.sensitiveFiles`, and `policy.installAndUpdate` to shape which questions you ask and default assumptions you accept.
-
-If the file is missing, continue with defaults. MUST remember and follow settings in `tais/setting.json` (fallback: `setting.json` at plugin root).
-
-MUST remember policies when executing, ALWAYS PRIORITIZE following `tais/setting.json` in the current workspace if available or `setting.json` at plugin root to get policies.
+Read `tais/setting.json` (fallback: plugin `setting.json`; read-only) if not already in context. Policy overrides requests and templates:
+- `autoCommit: false` → do not commit.
+- `autoTest: false` → do not create test files, run tests, or install dependencies unless the user explicitly agrees.
+- `dangerousCommands` / `sensitiveFiles` / `installAndUpdate` → never touch blocked items; ask before confirmed ones.
 
 ## Scope Gate
 
