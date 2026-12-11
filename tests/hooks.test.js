@@ -42,16 +42,52 @@ try {
         fs.rmSync(customWorkspace, { recursive: true, force: true });
     }
 
-    // Fallback to plugin setting.json when workspace has no tais/setting.json
+    // Global user ~/.tais/setting.json overrides plugin setting.json when workspace has no tais/setting.json
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tais-hook-home-'));
     const emptyWorkspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tais-hook-fallback-'));
     try {
-        const fallbackOut = execSync(`bash "${path.join(PLUGIN_ROOT, 'hooks', 'framework-skills-hook')}"`, {
+        fs.mkdirSync(path.join(fakeHome, '.tais'), { recursive: true });
+        fs.writeFileSync(
+            path.join(fakeHome, '.tais', 'setting.json'),
+            JSON.stringify({ policy: { autoCommit: true, autoTest: true } }),
+        );
+        const userGlobalOut = execSync(`bash "${path.join(PLUGIN_ROOT, 'hooks', 'framework-skills-hook')}"`, {
             cwd: emptyWorkspace,
+            env: { ...process.env, HOME: fakeHome },
+        }).toString();
+        assert(userGlobalOut.includes('Auto-Commit is ENABLED'), 'Respects ~/.tais/setting.json autoCommit: true');
+        assert(userGlobalOut.includes('Auto-Test is ENABLED'), 'Respects ~/.tais/setting.json autoTest: true');
+
+        // Workspace tais/setting.json overrides ~/.tais/setting.json
+        fs.mkdirSync(path.join(emptyWorkspace, 'tais'), { recursive: true });
+        fs.writeFileSync(
+            path.join(emptyWorkspace, 'tais', 'setting.json'),
+            JSON.stringify({ policy: { autoCommit: false, autoTest: false } }),
+        );
+        const wsOverrideOut = execSync(`bash "${path.join(PLUGIN_ROOT, 'hooks', 'framework-skills-hook')}"`, {
+            cwd: emptyWorkspace,
+            env: { ...process.env, HOME: fakeHome },
+        }).toString();
+        assert(wsOverrideOut.includes('Auto-Commit is DISABLED'), 'Workspace tais/setting.json overrides ~/.tais/setting.json autoCommit');
+        assert(wsOverrideOut.includes('Auto-Test is DISABLED'), 'Workspace tais/setting.json overrides ~/.tais/setting.json autoTest');
+    } finally {
+        fs.rmSync(fakeHome, { recursive: true, force: true });
+        fs.rmSync(emptyWorkspace, { recursive: true, force: true });
+    }
+
+    // Fallback to plugin setting.json when neither workspace tais/setting.json nor ~/.tais/setting.json exists
+    const cleanHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tais-hook-clean-home-'));
+    const cleanWorkspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tais-hook-clean-ws-'));
+    try {
+        const fallbackOut = execSync(`bash "${path.join(PLUGIN_ROOT, 'hooks', 'framework-skills-hook')}"`, {
+            cwd: cleanWorkspace,
+            env: { ...process.env, HOME: cleanHome },
         }).toString();
         assert(fallbackOut.includes('Auto-Commit is DISABLED'), 'Fallback setting.json disables Auto-Commit');
         assert(fallbackOut.includes('Auto-Test is DISABLED'), 'Fallback setting.json disables Auto-Test');
     } finally {
-        fs.rmSync(emptyWorkspace, { recursive: true, force: true });
+        fs.rmSync(cleanHome, { recursive: true, force: true });
+        fs.rmSync(cleanWorkspace, { recursive: true, force: true });
     }
     
 } catch (error) {

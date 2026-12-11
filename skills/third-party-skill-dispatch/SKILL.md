@@ -34,7 +34,7 @@ Empty `allowed` refuses every name. A refused name gets no prompt, no plan, no c
 ## Workflow
 
 1. **Parse.** Extract the target skill name and the raw task. If either is missing, ask one short question and stop.
-2. **Authorize.** Read settings in order: `tais/setting.json` → plugin `setting.json` → safe defaults. Check `policy.thirdPartySkills.denied` first: a denied name is refused even when it is also in `allowed` or `allowed` is `["*"]`. Then check `policy.thirdPartySkills.allowed`. `allowed` defaults to empty, and an empty list authorizes nothing — the user adds names in the global plugin `setting.json` or in `tais/setting.json` when needed.
+2. **Authorize.** Read settings in order: `tais/setting.json` → `~/.tais/setting.json` → plugin `setting.json` → safe defaults. Check `policy.thirdPartySkills.denied` first: a denied name is refused even when it is also in `allowed` or `allowed` is `["*"]`. Then check `policy.thirdPartySkills.allowed`. `allowed` defaults to empty, and an empty list authorizes nothing — the user adds names in `~/.tais/setting.json` (global) or in `tais/setting.json` (project) when needed.
 3. **Locate the target with the helper script, not free-form search.** Run:
    `bash scripts/find-skill.sh <name>`
    It searches the harness roots — `./.claude/skills`, `./.agents/skills`, `./.opencode/skills`, `./skills`, `~/.claude`, `~/.agents`, `~/.codex`, `~/.copilot`, `~/.gemini` (Gemini CLI and Antigravity), `~/.config/opencode`, `~/.hermes`, `~/.pi`, `~/.cursor` — plus any `<harness>/skills` directory found there, and prints every matching `SKILL.md`. Read the path it prints. Only when the script exits non-zero, report the missing install. Do not scan the filesystem with your own `grep`/`find`/glob calls first.
@@ -69,7 +69,7 @@ Not authorized:
 ```text
 Skill "<name>" is not authorized for third-party dispatch.
 Allowed: <policy.thirdPartySkills.allowed>.
-Add "<name>" to policy.thirdPartySkills.allowed in tais/setting.json (or the plugin setting.json), then ask again.
+Add "<name>" to policy.thirdPartySkills.allowed in tais/setting.json (or ~/.tais/setting.json), then ask again.
 ```
 
 ```json

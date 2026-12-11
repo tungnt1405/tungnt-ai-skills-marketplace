@@ -14,9 +14,9 @@ If the user hasn't specified their preference, ask them:
 *Recommendation:* Always recommend **Global** for first-time setup so the settings apply everywhere.
 
 ## Step 2: Determine File Path
-Read the `<SECURITY_POLICY>` from your system context to find the `Plugin Root`.
-- **Global**: The settings file must be saved exactly at `[Plugin Root]/setting.json`.
-- **Local**: The settings file must be saved at `tais/setting.json` relative to the user's current working directory.
+- **Global**: The settings file must be saved at `~/.tais/setting.json` (`$HOME/.tais/setting.json` on Linux/macOS/Git Bash, `%USERPROFILE%\.tais\setting.json` on Windows). Create the `~/.tais` directory if it does not exist.
+  - **Do NOT** save global settings inside `[Plugin Root]/setting.json` or an agent's plugin/npm cache directory (such as `~/.cache/opencode/...` or `~/.claude/plugins/cache/...`). Saving in `~/.tais/setting.json` ensures one shared global configuration applies across all agents (`.claude`, `.gemini`, `.agents`, `.opencode`, `.codex`, `.cursor`, `.hermes`, `.copilot`) and persists across plugin updates and cache clears.
+- **Local**: The settings file must be saved at `tais/setting.json` relative to the user's current working directory (workspace root).
 
 ## Step 3: Ask Configuration Preferences
 Ask the user for their preferences on each configuration key. You can use an interactive prompt or standard chat. 
