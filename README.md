@@ -50,13 +50,13 @@ npx tungnt-ai-skills update --agent claude
 <summary>Try unreleased changes (develop branch)</summary>
 
 ```bash
-# Install or update all supported agents from develop
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills install
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update
+# Install or update all supported agents from develop (--allow-git=all is required on npm >= 12)
+npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills install
+npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update
 
 # Native mode (add --ref develop)
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills install --agent copilot --native --ref develop
-npm exec --yes --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update --agent copilot --native --ref develop
+npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills install --agent copilot --native --ref develop
+npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update --agent copilot --native --ref develop
 ```
 
 </details>
