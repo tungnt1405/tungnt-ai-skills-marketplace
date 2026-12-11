@@ -5,17 +5,24 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Ưu tiên lấy cấu hình từ project (TAIS_WORKSPACE_DIR hoặc PWD)/tais/setting.json
-# Nếu không có, dùng setting.json mặc định của plugin
+# Ưu tiên lấy cấu hình từ:
+# 1. project (TAIS_WORKSPACE_DIR hoặc PWD)/tais/setting.json
+# 2. global user (~/.tais/setting.json)
+# 3. setting.json mặc định của plugin
 WORKSPACE_DIR="${TAIS_WORKSPACE_DIR:-$PWD}"
+USER_HOME="${HOME:-${USERPROFILE:-}}"
 PROJECT_SETTING="${WORKSPACE_DIR}/tais/setting.json"
-GLOBAL_SETTING="${PLUGIN_ROOT}/setting.json"
+USER_GLOBAL_SETTING="${USER_HOME:+${USER_HOME}/.tais/setting.json}"
+PLUGIN_SETTING="${PLUGIN_ROOT}/setting.json"
 
 if [ -f "$PROJECT_SETTING" ]; then
     SETTING_FILE="$PROJECT_SETTING"
     MISSING_SETTING_WARNING=""
-elif [ -f "$GLOBAL_SETTING" ]; then
-    SETTING_FILE="$GLOBAL_SETTING"
+elif [ -n "$USER_GLOBAL_SETTING" ] && [ -f "$USER_GLOBAL_SETTING" ]; then
+    SETTING_FILE="$USER_GLOBAL_SETTING"
+    MISSING_SETTING_WARNING=""
+elif [ -f "$PLUGIN_SETTING" ]; then
+    SETTING_FILE="$PLUGIN_SETTING"
     MISSING_SETTING_WARNING=""
 else
     SETTING_FILE=""

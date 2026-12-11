@@ -1321,6 +1321,34 @@ test('antigravity pre-invocation resolves workspace tais/setting.json regardless
   assert.equal(run.stdout.includes('Auto-Commit is DISABLED'), true, run.stdout);
 });
 
+test('antigravity pre-invocation resolves ~/.tais/setting.json for policy and hookDebug', function () {
+  if (process.platform === 'win32') {
+    this.skip();
+  }
+  const hookPath = path.join(PACKAGE_ROOT, 'hooks', 'antigravity-pre-invocation');
+  const fakeHome = tempDir();
+  const stateDir = tempDir();
+  const workspace = tempDir();
+  const logFile = path.join(workspace, 'global-hook-debug.log');
+  fs.mkdirSync(path.join(fakeHome, '.tais'), { recursive: true });
+  fs.writeFileSync(
+    path.join(fakeHome, '.tais', 'setting.json'),
+    JSON.stringify({ policy: { autoCommit: true, autoTest: false, hookDebug: true } })
+  );
+
+  const run = spawnSync('bash', [hookPath], {
+    cwd: workspace,
+    input: JSON.stringify({ invocationNum: 0, conversationId: 'conv-global-policy', workspacePaths: [workspace] }),
+    encoding: 'utf8',
+    env: { ...process.env, HOME: fakeHome, TAIS_HOOK_STATE_DIR: stateDir, TAIS_HOOK_DEBUG_LOG: logFile },
+  });
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout.includes('Auto-Commit is ENABLED'), true, run.stdout);
+  assert.equal(run.stdout.includes('Auto-Test is DISABLED'), true, run.stdout);
+  assert.equal(fs.existsSync(logFile), true, 'hookDebug from ~/.tais/setting.json should write debug log');
+});
+
 test('update --agent codex clears installed plugin cache before refreshing fallback', () => {
   const home = tempDir();
   const env = emptyPathEnv(home);

@@ -35,7 +35,7 @@ If a local project instruction conflicts with a skill, follow the project instru
 
 ## Project Settings Compliance
 
-Before taking actions, read `tais/setting.json` at the project root if available (fallback: `setting.json` at plugin root; read-only).
+Before taking actions, read `tais/setting.json` at the project root if available (fallback: `~/.tais/setting.json`, then `setting.json` at plugin root; read-only).
 
 | Key | Effect |
 | --- | --- |
@@ -50,7 +50,7 @@ Before taking actions, read `tais/setting.json` at the project root if available
 | `policy.thirdPartySkills.denied` | Denylist for `third-party-skill-dispatch` (deny wins over allow, including `["*"]`). |
 
 **Rules:**
-- Resolve in order: `tais/setting.json` in workspace → plugin `setting.json` → Safe defaults if missing/invalid.
+- Resolve in order: `tais/setting.json` in workspace → `~/.tais/setting.json` → plugin `setting.json` → Safe defaults if missing/invalid.
 - **Policy overrides specs and templates:** Never plan, spec, or run a policy-restricted action. If a request or spec requires one (e.g., creating/running tests when `autoTest: false`), **stop and ask the user** before proceeding.
 - Never mutate `setting.json` unless explicitly asked.
 - Pass active policy values to subagents (they skip bootstrap).

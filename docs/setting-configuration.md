@@ -7,7 +7,8 @@ The framework skill supports security policy and workflow customization through 
 The AI hook system searches for and applies configuration in the following priority order:
 
 1. **Local Project Workspace (Highest Priority):** `tais/setting.json` (in the root directory of the project you're working on with AI).
-2. **Global Fallback:** `setting.json` (in the plugin's root installation directory).
+2. **Global User Configuration:** `~/.tais/setting.json` (`$HOME/.tais/setting.json` on Linux/macOS/Git Bash, `%USERPROFILE%\.tais\setting.json` on Windows) — shared across all installed agents (`.claude`, `.gemini`, `.agents`, `.opencode`, `.codex`, etc.) and persists across plugin updates.
+3. **Plugin Default Fallback:** `setting.json` (in the plugin's root installation directory).
 
 To customize per project, simply create a `tais/` directory and place `setting.json` inside your project root.
 
@@ -74,5 +75,5 @@ Manages access to sensitive files:
 
 ### 6. `thirdPartySkills` (object)
 Controls which named skills `third-party-skill-dispatch` may run when the user says "dùng/sử dụng `<skill>` để ..." or "use `<skill>` to ...".
-- **`allowed` (array)**: Skill names authorized for dispatch. Defaults to `[]` — nothing is dispatched until you add names in the global plugin `setting.json` or in `tais/setting.json` of a project. A skill outside this list is refused with the exact setting key to edit; an authorized skill that is not installed is refused with install instructions. `["*"]` authorizes every installed skill.
+- **`allowed` (array)**: Skill names authorized for dispatch. Defaults to `[]` — nothing is dispatched until you add names in `~/.tais/setting.json` (global) or in `tais/setting.json` of a project. A skill outside this list is refused with the exact setting key to edit; an authorized skill that is not installed is refused with install instructions. `["*"]` authorizes every installed skill.
 - **`denied` (array)**: Skill names refused for dispatch before any prompt is written or any skill file is read. Deny wins over allow, including `"allowed": ["*"]`. The refusal asks the user for another approach or a deny-list edit.

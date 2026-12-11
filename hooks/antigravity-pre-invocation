@@ -22,14 +22,16 @@ workspace_path="$(printf '%s' "$stdin_payload" | sed -n 's/.*"workspacePaths"[[:
 
 # Debug logging is off by default. Enabled when:
 # - TAIS_HOOK_DEBUG env var is set, or
-# - policy.hookDebug=true in workspace tais/setting.json or plugin setting.json.
+# - policy.hookDebug=true in workspace tais/setting.json, ~/.tais/setting.json, or plugin setting.json.
 hook_debug_enabled() {
   if [ -n "${TAIS_HOOK_DEBUG:-}" ]; then
     return 0
   fi
+  local user_home="${HOME:-${USERPROFILE:-}}"
   local candidate
   for candidate in \
     "${workspace_path:+${workspace_path}/tais/setting.json}" \
+    "${user_home:+${user_home}/.tais/setting.json}" \
     "${PLUGIN_ROOT}/tais/setting.json" \
     "${PLUGIN_ROOT}/setting.json"; do
     [ -n "$candidate" ] || continue
