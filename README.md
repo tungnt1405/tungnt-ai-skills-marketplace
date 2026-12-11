@@ -45,9 +45,19 @@ npx tungnt-ai-skills update
 npx tungnt-ai-skills update --agent claude
 ```
 
+> **Switching back from `develop` to the official release:**
+>
+> - Copy mode: run `npx tungnt-ai-skills update` (or `npx --yes tungnt-ai-skills@latest update`).
+> - Native mode (`--native`): pass `--ref main` so the agent's marketplace/config switches back from `develop` to the official `main` branch:
+>   ```bash
+>   npx tungnt-ai-skills update --agent claude --native --ref main
+>   ```
+
 <!-- github-only:start -->
 <details>
 <summary>Try unreleased changes (develop branch)</summary>
+
+> If you are already on the official release and want to switch to `develop`, run `update` below (in `--native` mode, `--ref develop` re-points the agent's marketplace/config to `develop`).
 
 ```bash
 # Install or update all supported agents from develop (--allow-git=all is required on npm >= 12)
@@ -55,8 +65,8 @@ npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-mark
 npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update
 
 # Native mode (add --ref develop)
-npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills install --agent copilot --native --ref develop
-npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update --agent copilot --native --ref develop
+npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills install --agent claude --native --ref develop
+npm exec --yes --allow-git=all --package=github:tungnt1405/tungnt-ai-skills-marketplace#develop -- tungnt-ai-skills update --agent claude --native --ref develop
 ```
 
 </details>

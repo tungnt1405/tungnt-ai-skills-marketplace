@@ -202,11 +202,15 @@ function install(args, env, io) {
         io.out(`Plugin entry: ${resolvedTarget.nativeConfigWrite.pluginEntry}\n`);
         printNativeCleanupPlan(resolvedTarget.nativeConfigWrite.cleanupPaths, env, io);
       } else if (resolvedTarget.nativeCommands && options.native) {
-        let commands = nativeCommandsForInstall(resolvedTarget, options);
-        if (options.ref && options.ref !== 'main') {
-          const checkoutDir = getRefCheckoutDir(options.ref, env);
-          io.out(`Ref source: ${checkoutDir}\n`);
-          commands = rewriteCommandsForRef(commands, checkoutDir);
+        const { commands, refSource } = resolveNativeRefCommands(
+          nativeCommandsForInstall(resolvedTarget, options),
+          options.ref,
+          env,
+          io,
+          { dryRun: true },
+        );
+        if (refSource) {
+          io.out(`Ref source: ${refSource}\n`);
         }
         io.out(options.force && resolvedTarget.updateCommands ? 'Mode: native update commands\n' : 'Mode: native marketplace commands\n');
         for (const command of commands) {
@@ -270,11 +274,12 @@ function install(args, env, io) {
       }
       if (target.nativeCommands && (options.native || !target.nativeOptional)) {
         if (options.native) {
-          let commands = nativeCommandsForInstall(target, options);
-          if (options.ref && options.ref !== 'main') {
-            const checkoutDir = ensureNativeRefCheckout(options.ref, env, io);
-            commands = rewriteCommandsForRef(commands, checkoutDir);
-          }
+          const { commands } = resolveNativeRefCommands(
+            nativeCommandsForInstall(target, options),
+            options.ref,
+            env,
+            io,
+          );
           const commandTarget = { ...target, nativeCommands: commands };
           const missingCommand = missingNativeCommand(commandTarget, env);
           if (missingCommand) {
@@ -366,9 +371,30 @@ function install(args, env, io) {
 
 function nativeCommandsForInstall(target, options) {
   if (options.force && target.updateCommands) {
-    return target.updateCommands;
+    return options.ref && target.refUpdateCommands ? target.refUpdateCommands : target.updateCommands;
+  }
+  if (options.ref && target.refInstallCommands) {
+    return target.refInstallCommands;
   }
   return target.nativeCommands;
+}
+
+function nativeCommandsForUpdate(target, options) {
+  if (options.ref && target.refUpdateCommands) {
+    return target.refUpdateCommands;
+  }
+  return target.updateCommands;
+}
+
+function resolveNativeRefCommands(commands, ref, env, io, { dryRun = false } = {}) {
+  if (!ref || ref === 'main') {
+    return { commands, refSource: undefined };
+  }
+  const checkoutDir = dryRun ? getRefCheckoutDir(ref, env) : ensureNativeRefCheckout(ref, env, io);
+  return {
+    commands: rewriteCommandsForRef(commands, checkoutDir),
+    refSource: checkoutDir,
+  };
 }
 
 function reportGlobalHookManifest(info, io) {
@@ -428,11 +454,15 @@ function update(args, env, io) {
       validateSource(packageRoot, resolvedTarget);
       if (resolvedTarget.updateCommands && options.native) {
         if (options.dryRun) {
-          let commands = resolvedTarget.updateCommands;
-          if (options.ref && options.ref !== 'main') {
-            const checkoutDir = getRefCheckoutDir(options.ref, env);
-            io.out(`Ref source: ${checkoutDir}\n`);
-            commands = rewriteCommandsForRef(commands, checkoutDir);
+          const { commands, refSource } = resolveNativeRefCommands(
+            nativeCommandsForUpdate(resolvedTarget, options),
+            options.ref,
+            env,
+            io,
+            { dryRun: true },
+          );
+          if (refSource) {
+            io.out(`Ref source: ${refSource}\n`);
           }
           io.out('Mode: native update commands\n');
           for (const command of commands) {
@@ -442,11 +472,12 @@ function update(args, env, io) {
           io.out('Status: planned\n');
           continue;
         }
-        let commands = resolvedTarget.updateCommands;
-        if (options.ref && options.ref !== 'main') {
-          const checkoutDir = ensureNativeRefCheckout(options.ref, env, io);
-          commands = rewriteCommandsForRef(commands, checkoutDir);
-        }
+        const { commands } = resolveNativeRefCommands(
+          nativeCommandsForUpdate(resolvedTarget, options),
+          options.ref,
+          env,
+          io,
+        );
         const missingCommand = missingNativeCommand({ nativeCommands: commands }, env);
         if (missingCommand) {
           throw new Error(`Native command not found: ${missingCommand}`);

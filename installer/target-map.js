@@ -81,7 +81,23 @@ export const TARGETS = [
       ['claude', 'plugin', 'marketplace', 'update', 'tungnt-ai-skills-marketplace'],
       ['claude', 'plugin', 'update', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
     ],
+    refInstallCommands: [
+      ['claude', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
+      ['claude', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
+      ['claude', 'plugin', 'install', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+      ['claude', 'plugin', 'enable', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+    ],
+    refUpdateCommands: [
+      ['claude', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
+      ['claude', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
+      ['claude', 'plugin', 'update', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+    ],
     ignorableNativeFailures: [
+      {
+        commandPrefix: ['claude', 'plugin', 'marketplace', 'remove'],
+        messageIncludes: 'not',
+        note: 'Marketplace not registered; continuing with marketplace add.',
+      },
       {
         commandPrefix: ['claude', 'plugin', 'marketplace', 'add'],
         messageIncludes: 'already',
@@ -139,6 +155,29 @@ export const TARGETS = [
       ['codex', 'plugin', 'marketplace', 'upgrade', 'tungnt-ai-skills-marketplace'],
       ['codex', 'plugin', 'remove', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
       ['codex', 'plugin', 'add', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+    ],
+    refInstallCommands: [
+      ['codex', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
+      ['codex', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
+      ['codex', 'plugin', 'add', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+    ],
+    refUpdateCommands: [
+      ['codex', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
+      ['codex', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
+      ['codex', 'plugin', 'remove', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+      ['codex', 'plugin', 'add', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+    ],
+    ignorableNativeFailures: [
+      {
+        commandPrefix: ['codex', 'plugin', 'marketplace', 'remove'],
+        messageIncludes: 'not',
+        note: 'Marketplace not registered; continuing with marketplace add.',
+      },
+      {
+        commandPrefix: ['codex', 'plugin', 'remove'],
+        messageIncludes: 'not',
+        note: 'Plugin not installed; continuing with plugin add.',
+      },
     ],
     fallbackInstall: {
       mode: 'package',
@@ -204,7 +243,22 @@ export const TARGETS = [
       ['copilot', 'plugin', 'marketplace', 'update', 'tungnt-ai-skills-marketplace'],
       ['copilot', 'plugin', 'update', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
     ],
+    refInstallCommands: [
+      ['copilot', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
+      ['copilot', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
+      ['copilot', 'plugin', 'install', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+    ],
+    refUpdateCommands: [
+      ['copilot', 'plugin', 'marketplace', 'remove', 'tungnt-ai-skills-marketplace'],
+      ['copilot', 'plugin', 'marketplace', 'add', 'tungnt1405/tungnt-ai-skills-marketplace'],
+      ['copilot', 'plugin', 'update', 'tungnt-ai-skills@tungnt-ai-skills-marketplace'],
+    ],
     ignorableNativeFailures: [
+      {
+        commandPrefix: ['copilot', 'plugin', 'marketplace', 'remove'],
+        messageIncludes: 'not',
+        note: 'Marketplace not registered; continuing with marketplace add.',
+      },
       {
         commandPrefix: ['copilot', 'plugin', 'marketplace', 'add'],
         messageIncludes: 'already registered',
